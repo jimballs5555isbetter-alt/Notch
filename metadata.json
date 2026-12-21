@@ -1,8 +1,8 @@
 {
   "uuid": "notch@jimballs5555isbetter-alt",
   "name": "Notch",
-  "description": "A black Dynamic Island-style GNOME top-bar hub with media controls, system metrics, battery status, and illustrated companions with aquarium mode.",
-  "version": 7,
+  "description": "A pure-black Dynamic Island-style GNOME top-bar hub with MPRIS controls, clock, battery, CPU and memory metrics, animated companions, and a glass aquarium.",
+  "version": 8,
   "shell-version": [
     "45",
     "46",
