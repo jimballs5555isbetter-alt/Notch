@@ -41,9 +41,9 @@ export default class NotchPreferences extends ExtensionPreferences {
         });
         const petRow = new Adw.ComboRow({
             title: 'Pet',
-            model: Gtk.StringList.new(['Cat', 'Fox', 'Frog', 'Bunny', 'Penguin', 'Duck', 'Slime', 'Owl', 'Axolotl', 'Dragon']),
+            model: Gtk.StringList.new(['Cat', 'Fox', 'Frog', 'Bunny', 'Penguin', 'Duck', 'Slime', 'Owl', 'Axolotl', 'Dragon', 'Fish']),
         });
-        const petTypes = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck', 'slime', 'owl', 'axolotl', 'dragon'];
+        const petTypes = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck', 'slime', 'owl', 'axolotl', 'dragon', 'fish'];
         const current = settings.get_string('pet-type');
         petRow.selected = Math.max(0, petTypes.indexOf(current));
         petRow.connect('notify::selected', () => {
@@ -51,6 +51,7 @@ export default class NotchPreferences extends ExtensionPreferences {
             settings.set_string('pet-type', selected);
         });
         petGroup.add(petRow);
+        this._addSwitch(petGroup, settings, 'aquarium-mode', 'Aquarium mode', 'Replace the desktop pet with a glass tank and animated fish.');
         page.add(petGroup);
 
         const layout = new Adw.PreferencesGroup({ title: 'Layout and interaction' });
