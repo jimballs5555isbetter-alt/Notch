@@ -4,10 +4,12 @@ An Isle-inspired, adaptive glass Dynamic Island for GNOME Shell 45+.
 
 ## Design
 
-- Hybrid layout: a compact top-bar pill that expands into a dashboard
-- Frosted-glass styling with a subtle red accent
-- Surface, borders, and text adapt to GNOME's light/dark appearance preference
-- Compact mode and optional modules
+- A compact, pure-black pill centred in the GNOME top bar
+- The pill shows the currently playing song, or a pixel-art pet when nothing is playing
+- Ten original 64×64 SVG pixel pets: cat, fox, frog, bunny, penguin, duck, slime, owl, axolotl, and dragon
+- Clicking opens the expanded panel; double-clicking enlarges it; dragging upward tucks it away
+- The expanded panel contains media controls, clock, battery, and system information
+- Minimal red accents and a dark, uncluttered interface
 
 ## Features
 
@@ -17,7 +19,7 @@ An Isle-inspired, adaptive glass Dynamic Island for GNOME Shell 45+.
 - Expanded media details with elapsed/duration when the player exposes them
 - CPU and RAM usage from local Linux system metrics, plus optional thermal-zone temperature
 - Battery percentage and charging state through UPower
-- Optional desktop companion (off by default)
+- Ten selectable pixel-art companions (enabled by default when no media is playing)
 - Click to expand; double-click to enlarge
 - Drag upward to tuck the pill away; use the restore arrow to bring it back
 - Preferences for modules, clock, companion, and compact mode
