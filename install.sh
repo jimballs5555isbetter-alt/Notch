@@ -11,8 +11,10 @@ if ! command -v glib-compile-schemas >/dev/null 2>&1; then
 fi
 
 install -d "$DEST/schemas"
+install -d "$DEST/pets"
 install -m 644 "$ROOT/metadata.json" "$ROOT/extension.js" "$ROOT/prefs.js" "$ROOT/stylesheet.css" "$DEST/"
 install -m 644 "$ROOT/schemas/org.gnome.shell.extensions.notch.gschema.xml" "$DEST/schemas/"
+install -m 644 "$ROOT"/pets/*.svg "$DEST/pets/"
 glib-compile-schemas "$DEST/schemas"
 
 echo

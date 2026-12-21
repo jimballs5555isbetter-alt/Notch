@@ -20,6 +20,16 @@ export default class NotchPreferences extends ExtensionPreferences {
         this._addSwitch(display, settings, 'show-pet', 'Desktop pet', 'Put a tiny animated companion in the notch.');
         page.add(display);
 
+        const appearance = new Adw.PreferencesGroup({
+            title: 'Appearance',
+            description: 'A pure-black island with subtle borders and restrained red accents.',
+        });
+        appearance.add(new Adw.ActionRow({
+            title: 'Adaptive glass',
+            subtitle: 'Light or dark surface, matching text contrast, and a restrained red accent.',
+        }));
+        page.add(appearance);
+
         const clock = new Adw.PreferencesGroup({ title: 'Clock' });
         this._addSwitch(clock, settings, 'use-12-hour', '12-hour clock', 'Use AM/PM instead of 24-hour time.');
         this._addSwitch(clock, settings, 'show-seconds', 'Show seconds', 'Display seconds in the clock.');
@@ -31,9 +41,9 @@ export default class NotchPreferences extends ExtensionPreferences {
         });
         const petRow = new Adw.ComboRow({
             title: 'Pet',
-            model: Gtk.StringList.new(['Cat', 'Fox', 'Frog', 'Bunny', 'Penguin', 'Duck']),
+            model: Gtk.StringList.new(['Cat', 'Fox', 'Frog', 'Bunny', 'Penguin', 'Duck', 'Slime', 'Owl', 'Axolotl', 'Dragon', 'Fish']),
         });
-        const petTypes = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck'];
+        const petTypes = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck', 'slime', 'owl', 'axolotl', 'dragon', 'fish'];
         const current = settings.get_string('pet-type');
         petRow.selected = Math.max(0, petTypes.indexOf(current));
         petRow.connect('notify::selected', () => {
@@ -41,6 +51,7 @@ export default class NotchPreferences extends ExtensionPreferences {
             settings.set_string('pet-type', selected);
         });
         petGroup.add(petRow);
+        this._addSwitch(petGroup, settings, 'aquarium-mode', 'Aquarium mode', 'Replace the desktop pet with a glass tank and animated fish.');
         page.add(petGroup);
 
         const layout = new Adw.PreferencesGroup({ title: 'Layout and interaction' });
@@ -51,6 +62,16 @@ export default class NotchPreferences extends ExtensionPreferences {
         });
         layout.add(help);
         page.add(layout);
+
+        const multiMonitor = new Adw.PreferencesGroup({
+            title: 'Multi Monitor Bar',
+            description: 'Notch registers as a normal GNOME panel indicator, so Multi Monitor Bar can transfer it to another display.',
+        });
+        multiMonitor.add(new Adw.ActionRow({
+            title: 'Move Notch to another monitor',
+            subtitle: 'Open Multi Monitor Bar preferences → Indicator transfer, then assign “notch@jimballs5555isbetter-alt” to the target display. Its transfer feature moves Notch; it does not duplicate it on every panel.',
+        }));
+        page.add(multiMonitor);
 
         window.add(page);
     }

@@ -1,0 +1,92 @@
+name: Validate Notch
+
+on:
+  push:
+    branches: [main, v4-isle-hybrid]
+  pull_request:
+    branches: [main]
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript module syntax
+        run: |
+          node --check --input-type=module < extension.js
+          node --check --input-type=module < prefs.js
+      - name: Check shell scripts
+        run: |
+          bash -n install.sh
+          bash -n uninstall.sh
+      - name: Validate source, metadata, and GSettings schema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglib2.0-bin
+          python3 - <<'PY'
+          import json
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          metadata = json.loads(Path("metadata.json").read_text())
+          assert metadata["uuid"] == "notch@jimballs5555isbetter-alt"
+          assert metadata["version"] == 10
+          assert Path("stylesheet.css").is_file(), "Missing extension stylesheet"
+          extension_source = Path("extension.js").read_text()
+          assert "Main.themeManager" not in extension_source, "Do not use the removed Main.themeManager API"
+          assert "loadStylesheet" not in extension_source and "unloadStylesheet" not in extension_source, "GNOME Shell manages extension stylesheets automatically"
+          assert "this.getStylesheet()" not in extension_source, "Removed Extension.getStylesheet() API must not be used"
+          assert "_setMediaControlsSensitive" not in extension_source, "Use per-control MPRIS capabilities"
+          assert "this._mediaAvailable && !this._minimized" in extension_source, "Paused media should remain visible"
+          assert "this._readCpuTemperature()" in extension_source, "CPU temperature should use identified thermal zones"
+          assert "/sys/class/thermal/thermal_zone0/temp" not in extension_source, "Do not assume thermal zone 0 is the CPU"
+          assert "'080'" not in extension_source and "'060'" not in extension_source and "'040'" not in extension_source and "'020'" not in extension_source, "Battery icon names must not contain leading zeroes"
+          assert "51" in metadata["shell-version"]
+
+          schema = ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml")
+          keys = {node.attrib["name"] for node in schema.findall(".//key")}
+          extension = Path("extension.js").read_text()
+          prefs = Path("prefs.js").read_text()
+
+          referenced = set(re.findall(r"this\._settings\.(?:get_boolean|get_string)\('([^']+)'\)", extension))
+          referenced |= set(re.findall(r"settings\.(?:get_boolean|get_string|set_string)\('([^']+)'", prefs))
+          assert referenced <= keys, f"Settings missing from schema: {referenced - keys}"
+
+          assert "toggle_style_class_name" not in extension, "Unsupported St.Widget style API"
+          assert "Main.panel._centerBox" not in extension, "Do not depend on GNOME private panel fields"
+          assert "import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';" in extension
+          assert "new PanelMenu.Button(0.5, this.metadata.name, true)" in extension
+          assert "Main.panel.addToStatusArea(this.uuid, this._panelButton, 0, 'center');" in extension
+          assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized" in extension
+          assert "this._setStyleClass" in extension
+          assert "this._progressTimer" in extension, "Media progress should refresh independently of MPRIS polling"
+          assert "_updateMediaProgress()" in extension, "Media elapsed time should update every second"
+          assert "return Clutter.EVENT_STOP;" in extension, "Nested media buttons must not open the parent menu"
+          assert "this._mediaBox.visible = this._showMedia && this._mediaAvailable && !this._minimized" in extension
+          assert "this._pet.visible = companionVisible && !this._aquariumMode" in extension
+          assert "this._compactClock" in extension and "notch-compact-clock" in Path("stylesheet.css").read_text()
+          assert "settings-version" in extension and "get_int('settings-version')" in extension
+          assert "this._settings.set_boolean(key, true)" in extension
+          assert "this._aquarium.visible = companionVisible && this._aquariumMode" in extension
+          assert "const companionVisible = this._showPet && !this._minimized" in extension
+          assert "this._aquariumFish.ease" in extension
+          assert "this._bubbleOne.ease" in extension
+          assert "this._setPetArtwork" in extension
+          assert "this._pet.gicon = new Gio.FileIcon({ file });" in extension
+          assert len(list(Path("pets").glob("*.svg"))) == 11, "Expected eleven companion SVGs"
+          for pet in Path("pets").glob("*.svg"):
+              source = pet.read_text()
+              root = ET.fromstring(source)
+              assert root.tag.endswith("svg"), f"Invalid companion SVG root: {pet}"
+              assert root.attrib.get("viewBox"), f"Missing companion viewBox: {pet}"
+              assert root.attrib.get("width") and root.attrib.get("height"), f"Missing companion dimensions: {pet}"
+          assert "aquarium-mode" in keys and "this._aquariumFish" in extension
+          assert "notch-aquarium" in Path("stylesheet.css").read_text()
+          show_pet_key = next(k for k in ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml").findall(".//key") if k.attrib["name"] == "show-pet")
+          assert show_pet_key.find("default").text.strip() == "true", "Idle pet should be enabled by default"
+          PY
+          glib-compile-schemas --strict schemas/
