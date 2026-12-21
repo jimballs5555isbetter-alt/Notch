@@ -155,7 +155,7 @@ export default class NotchExtension extends Extension {
         this._panelButton.add_style_class_name('notch-panel-button');
         this._panelButton.add_child(this._root);
         Main.panel.addToStatusArea(this.uuid, this._panelButton, 0, 'center');
-        this._stylesheet = this.getStylesheet();
+        this._stylesheet = this.dir.get_child('stylesheet.css');
         if (this._stylesheet)
             Main.themeManager.loadStylesheet(this._stylesheet);
     }
