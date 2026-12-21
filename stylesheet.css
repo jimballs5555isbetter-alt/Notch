@@ -23,6 +23,7 @@
 .notch-root.notch-compact .notch-main-row,
 .notch-root.notch-compact .notch-main-content { spacing: 7px; }
 .notch-clock, .notch-media, .notch-battery { spacing: 7px; }
+.notch-media-controls { spacing: 5px; padding-top: 3px; padding-bottom: 2px; }
 .notch-clock-label {
     color: rgba(255,255,255,0.97);
     font-weight: 700;
