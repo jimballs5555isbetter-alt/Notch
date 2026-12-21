@@ -1,4 +1,4 @@
-# Notch v6
+# Notch v7
 
 A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top panel.
 
@@ -6,7 +6,7 @@ A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top p
 
 - Compact rounded black pill, centred and attached to the top panel
 - Shows the current media track when a player is active, including paused tracks
-- Shows one of ten original pixel-art pets when media is unavailable or hidden
+- Shows a companion when media is unavailable or hidden, with an optional glass aquarium
 - Click to expand; double-click to enlarge; drag upward to tuck away
 - Expanded layout gives media, clock, battery and system information room to breathe
 - Restrained red controls and keyboard focus styling
@@ -20,8 +20,10 @@ A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top p
 - CPU usage and memory percentage plus used/total RAM in GiB
 - Best-effort CPU temperature from thermal zones identified as CPU/package sensors
 - Battery percentage and charging state through UPower, with valid freedesktop battery icon names
-- Ten selectable pixel pets: cat, fox, frog, bunny, penguin, duck, slime, owl, axolotl and dragon
-- Preferences for modules, clock format, pet choice and compact mode
+- Eleven companion choices, including a new fish
+- Aquarium mode with blue layered water, glass highlights, swimming fish and rising bubbles
+- Larger aquarium presentation when the notch is expanded
+- Preferences for modules, clock format, pet choice, aquarium mode and compact mode
 - Local-only operation; no network access
 
 ## Install or update
