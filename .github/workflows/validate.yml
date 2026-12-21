@@ -67,7 +67,10 @@ jobs:
           assert "_updateMediaProgress()" in extension, "Media elapsed time should update every second"
           assert "return Clutter.EVENT_STOP;" in extension, "Nested media buttons must not open the parent menu"
           assert "this._mediaBox.visible = this._showMedia && this._mediaAvailable && !this._minimized" in extension
-          assert "this._pet.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized" in extension
+          assert "this._pet.visible = companionVisible && !this._aquariumMode" in extension
+          assert "this._aquarium.visible = companionVisible && this._aquariumMode" in extension
+          assert "this._aquariumFish.ease" in extension
+          assert "this._bubbleOne.ease" in extension
           assert "this._setPetArtwork" in extension
           assert "this._pet.gicon = new Gio.FileIcon({ file });" in extension
           assert len(list(Path("pets").glob("*.svg"))) == 11, "Expected eleven companion SVGs"
