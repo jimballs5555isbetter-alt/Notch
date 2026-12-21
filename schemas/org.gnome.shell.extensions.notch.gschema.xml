@@ -6,7 +6,7 @@
     <key name="show-media" type="b"><default>true</default><summary>Show media controls</summary></key>
     <key name="show-battery" type="b"><default>true</default><summary>Show battery percentage</summary></key>
     <key name="show-monitor" type="b"><default>true</default><summary>Show system monitor</summary></key>
-    <key name="show-pet" type="b"><default>true</default><summary>Show desktop pet</summary></key>
+    <key name="show-pet" type="b"><default>false</default><summary>Show desktop pet</summary></key>
     <key name="pet-type" type="s"><default>'cat'</default><summary>Desktop pet type</summary></key>
     <key name="show-seconds" type="b"><default>false</default><summary>Show seconds</summary></key>
     <key name="use-12-hour" type="b"><default>false</default><summary>Use 12-hour clock</summary></key>
