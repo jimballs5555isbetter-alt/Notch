@@ -32,7 +32,6 @@
     font-size: 18px;
     min-width: 24px;
     text-align: center;
-    animation: notch-pet-bob 2.8s ease-in-out infinite;
 }
 .notch-expanded-panel {
     spacing: 5px;
@@ -51,7 +50,3 @@
 .notch-root.notch-large .notch-expanded-panel { min-width: 360px; padding: 18px 22px 14px 22px; spacing: 9px; }
 .notch-root.notch-large .notch-expanded-track { font-size: 1.25em; }
 .notch-root.notch-minimized { padding: 2px 8px; border-radius: 12px; }
-@keyframes notch-pet-bob {
-    0%, 100% { translation-y: 0px; }
-    50% { translation-y: -3px; }
-}
