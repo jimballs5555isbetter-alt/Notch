@@ -219,14 +219,23 @@ export default class NotchExtension extends Extension {
         this._applyPanelState();
     }
 
+    _setStyleClass(actor, className, enabled) {
+        if (!actor)
+            return;
+        if (enabled)
+            actor.add_style_class_name(className);
+        else
+            actor.remove_style_class_name(className);
+    }
+
     _applyPanelState() {
         this._mainContent.visible = !this._minimized;
         this._restoreButton.visible = this._minimized;
         this._expandedPanel.visible = this._expanded && !this._minimized;
         this._mediaControlsRow.visible = this._mediaControlsEnabled && this._expanded && !this._minimized;
-        this._root.toggle_style_class_name('notch-expanded', this._expanded && !this._minimized);
-        this._root.toggle_style_class_name('notch-large', this._large && !this._minimized);
-        this._root.toggle_style_class_name('notch-minimized', this._minimized);
+        this._setStyleClass(this._root, 'notch-expanded', this._expanded && !this._minimized);
+        this._setStyleClass(this._root, 'notch-large', this._large && !this._minimized);
+        this._setStyleClass(this._root, 'notch-minimized', this._minimized);
     }
 
     _makeButton(iconName, accessibleName, callback) {
@@ -261,7 +270,7 @@ export default class NotchExtension extends Extension {
         this._petCaption.text = `Your ${pet} companion`;
         this._petCaption.visible = showPet;
         this._expandedStats.visible = showMonitor;
-        this._root.toggle_style_class_name('notch-compact', this._settings.get_boolean('compact-mode'));
+        this._setStyleClass(this._root, 'notch-compact', this._settings.get_boolean('compact-mode'));
         this._updateClock();
         this._updateBattery();
         this._updateMonitor();
