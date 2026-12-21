@@ -5,8 +5,10 @@ import Clutter from 'gi://Clutter';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
 const PLAYER_PATH = '/org/mpris/MediaPlayer2';
+const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
+const UPOWER_PATH = '/org/freedesktop/UPower/devices/DisplayDevice';
+const UPOWER_IFACE = 'org.freedesktop.UPower.Device';
 
 export default class NotchExtension extends Extension {
     enable() {
@@ -21,9 +23,14 @@ export default class NotchExtension extends Extension {
             this._updateMedia();
             return GLib.SOURCE_CONTINUE;
         });
+        this._batteryTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 30, () => {
+            this._updateBattery();
+            return GLib.SOURCE_CONTINUE;
+        });
         this._syncSettings();
         this._updateClock();
         this._updateMedia();
+        this._updateBattery();
     }
 
     _buildUI() {
@@ -42,6 +49,7 @@ export default class NotchExtension extends Extension {
         this._root.add_child(this._clockBox);
 
         this._mediaBox = new St.BoxLayout({ style_class: 'notch-media', vertical: false });
+        this._mediaIcon = new St.Icon({ icon_name: 'audio-x-generic-symbolic', style_class: 'notch-media-icon' });
         this._trackLabel = new St.Label({
             style_class: 'notch-track-label',
             text: 'No media playing',
@@ -50,11 +58,19 @@ export default class NotchExtension extends Extension {
         this._previousButton = this._makeButton('media-skip-backward-symbolic', 'Previous track', () => this._control('Previous'));
         this._playButton = this._makeButton('media-playback-start-symbolic', 'Play or pause', () => this._control('PlayPause'));
         this._nextButton = this._makeButton('media-skip-forward-symbolic', 'Next track', () => this._control('Next'));
+        this._mediaBox.add_child(this._mediaIcon);
         this._mediaBox.add_child(this._trackLabel);
         this._mediaBox.add_child(this._previousButton);
         this._mediaBox.add_child(this._playButton);
         this._mediaBox.add_child(this._nextButton);
         this._root.add_child(this._mediaBox);
+
+        this._batteryBox = new St.BoxLayout({ style_class: 'notch-battery', vertical: false });
+        this._batteryIcon = new St.Icon({ icon_name: 'battery-missing-symbolic', style_class: 'notch-battery-icon' });
+        this._batteryLabel = new St.Label({ style_class: 'notch-battery-label', y_align: Clutter.ActorAlign.CENTER });
+        this._batteryBox.add_child(this._batteryIcon);
+        this._batteryBox.add_child(this._batteryLabel);
+        this._root.add_child(this._batteryBox);
 
         Main.panel._centerBox.insert_child_at_index(this._root, 0);
         this._stylesheet = this.getStylesheet();
@@ -78,20 +94,27 @@ export default class NotchExtension extends Extension {
         const showClock = this._settings.get_boolean('show-clock');
         const showDate = this._settings.get_boolean('show-date');
         const showMedia = this._settings.get_boolean('show-media');
+        const showBattery = this._settings.get_boolean('show-battery');
         const compact = this._settings.get_boolean('compact-mode');
         this._clockBox.visible = showClock || showDate;
         this._clockLabel.visible = showClock;
         this._dateLabel.visible = showDate;
         this._mediaBox.visible = showMedia;
+        this._batteryBox.visible = showBattery;
         this._root.toggle_style_class_name('notch-compact', compact);
         this._updateClock();
+        this._updateBattery();
     }
 
     _updateClock() {
         if (!this._clockLabel || !this._dateLabel)
             return GLib.SOURCE_REMOVE;
         const now = GLib.DateTime.new_now_local();
-        this._clockLabel.text = now.format('%H:%M') ?? '';
+        const use12Hour = this._settings.get_boolean('use-12-hour');
+        const showSeconds = this._settings.get_boolean('show-seconds');
+        let clockFormat = use12Hour ? (showSeconds ? '%I:%M:%S %p' : '%I:%M %p')
+            : (showSeconds ? '%H:%M:%S' : '%H:%M');
+        this._clockLabel.text = now.format(clockFormat) ?? '';
         this._dateLabel.text = now.format('%a, %d %b') ?? '';
         return GLib.SOURCE_CONTINUE;
     }
@@ -100,25 +123,17 @@ export default class NotchExtension extends Extension {
         try {
             const bus = Gio.bus_get_sync(Gio.BusType.SESSION, null);
             const result = bus.call_sync(
-                'org.freedesktop.DBus',
-                '/org/freedesktop/DBus',
-                'org.freedesktop.DBus',
-                'ListNames',
-                null,
-                new GLib.VariantType('(as)'),
-                Gio.DBusCallFlags.NONE,
-                1000,
-                null
+                'org.freedesktop.DBus', '/org/freedesktop/DBus',
+                'org.freedesktop.DBus', 'ListNames', null,
+                new GLib.VariantType('(as)'), Gio.DBusCallFlags.NONE, 1000, null
             );
             const names = result.deep_unpack()[0].filter(name => name.startsWith('org.mpris.MediaPlayer2.'));
             if (names.length === 0)
                 return null;
             const preferred = names.find(name => name.toLowerCase().includes('spotify')) ??
                 names.find(name => name.toLowerCase().includes('firefox')) ?? names[0];
-            return Gio.DBusProxy.new_sync(
-                bus, Gio.DBusProxyFlags.NONE, null,
-                preferred, PLAYER_PATH, PLAYER_IFACE, null
-            );
+            return Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.NONE, null,
+                preferred, PLAYER_PATH, PLAYER_IFACE, null);
         } catch (error) {
             return null;
         }
@@ -130,6 +145,7 @@ export default class NotchExtension extends Extension {
         this._player = this._getPlayer();
         if (!this._player) {
             this._trackLabel.text = 'No media playing';
+            this._mediaIcon.icon_name = 'audio-x-generic-symbolic';
             this._playButton.child.icon_name = 'media-playback-start-symbolic';
             this._setMediaControlsSensitive(false);
             return GLib.SOURCE_CONTINUE;
@@ -145,6 +161,7 @@ export default class NotchExtension extends Extension {
             const playing = statusVariant?.unpack() === 'Playing';
             this._playButton.child.icon_name = playing
                 ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
+            this._mediaIcon.icon_name = playing ? 'audio-volume-high-symbolic' : 'audio-x-generic-symbolic';
             this._setMediaControlsSensitive(true);
         } catch (error) {
             this._trackLabel.text = 'Media unavailable';
@@ -173,11 +190,40 @@ export default class NotchExtension extends Extension {
         });
     }
 
+    _updateBattery() {
+        if (!this._batteryBox)
+            return GLib.SOURCE_REMOVE;
+        try {
+            const bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, null);
+            const proxy = Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.NONE, null,
+                'org.freedesktop.UPower', UPOWER_PATH, UPOWER_IFACE, null);
+            const present = proxy.get_cached_property('IsPresent')?.unpack() ?? false;
+            if (!present) {
+                this._batteryLabel.text = 'No battery';
+                this._batteryIcon.icon_name = 'battery-missing-symbolic';
+                return GLib.SOURCE_CONTINUE;
+            }
+            const percentage = Math.round(proxy.get_cached_property('Percentage')?.unpack() ?? 0);
+            const state = proxy.get_cached_property('State')?.unpack() ?? 0;
+            const charging = state === 1;
+            const full = state === 4;
+            const level = percentage >= 90 ? '100' : percentage >= 65 ? '080' :
+                percentage >= 40 ? '060' : percentage >= 20 ? '040' : '020';
+            this._batteryIcon.icon_name = charging ? 'battery-good-charging-symbolic' :
+                full ? 'battery-full-charged-symbolic' : `battery-level-${level}-symbolic`;
+            this._batteryLabel.text = `${percentage}%${charging ? ' +' : ''}`;
+        } catch (error) {
+            this._batteryLabel.text = 'Battery N/A';
+            this._batteryIcon.icon_name = 'battery-missing-symbolic';
+        }
+        return GLib.SOURCE_CONTINUE;
+    }
+
     disable() {
-        if (this._clockTimer)
-            GLib.Source.remove(this._clockTimer);
-        if (this._mediaTimer)
-            GLib.Source.remove(this._mediaTimer);
+        for (const timer of [this._clockTimer, this._mediaTimer, this._batteryTimer]) {
+            if (timer)
+                GLib.Source.remove(timer);
+        }
         if (this._settingsChangedId)
             this._settings.disconnect(this._settingsChangedId);
         if (this._stylesheet) {
