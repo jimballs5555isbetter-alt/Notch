@@ -1,15 +1,23 @@
 # Notch
 
-A compact, dark glass-style GNOME top-bar notch for GNOME Shell 45 and newer.
+A customizable, dark glass-style GNOME top-bar hub for GNOME Shell 45 and newer.
 
 ## Features
 
-- Live 24-hour clock and date
-- MPRIS media title and artist
-- Previous, play/pause, and next controls
-- Preferences for clock, date, media controls, and compact mode
-- Native GNOME Extensions on/off switch
-- Dark translucent styling
+### At a glance
+- Live clock with optional seconds
+- 12-hour or 24-hour time
+- Date display
+- Laptop battery percentage and charging indicator
+- MPRIS media title, artist, playback state, and controls
+
+### Controls and customization
+- Previous, play/pause, and next media controls
+- Independent switches for clock, date, media, and battery modules
+- Compact mode
+- Native GNOME Extensions enable/disable switch
+- Preferences organized into Display, Clock, and Layout sections
+- Dark translucent styling with hover and pressed states
 
 ## Install from source
 
@@ -21,6 +29,6 @@ Clone this repository, then run these commands from its directory:
     cp schemas/org.gnome.shell.extensions.notch.gschema.xml ~/.local/share/gnome-shell/extensions/notch@jimballs5555isbetter-alt/schemas/
     glib-compile-schemas ~/.local/share/gnome-shell/extensions/notch@jimballs5555isbetter-alt/schemas/
 
-Log out and back in, open Extensions, and enable Notch. Open its preferences to configure the display.
+Log out and back in, open Extensions, and enable Notch. Open its preferences to configure the modules.
 
-Media controls use the MPRIS interface exposed by compatible desktop media players.
+Media controls use MPRIS. Battery information is read from UPower when available. Notch does not need network access.
