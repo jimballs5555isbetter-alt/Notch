@@ -1,19 +1,26 @@
-# Notch v3
+# Notch v4
 
-An interactive glass-style GNOME top-bar hub for GNOME Shell 45+.
+An Isle-inspired, adaptive glass Dynamic Island for GNOME Shell 45+.
+
+## Design
+
+- Hybrid layout: a compact top-bar pill that expands into a dashboard
+- Frosted-glass styling with a subtle red accent
+- Surface, borders, and text adapt to GNOME's light/dark appearance preference
+- Compact mode and optional modules
 
 ## Features
 
-- Live clock, date, 12/24-hour format, and optional seconds
-- MPRIS music metadata and playback controls
+- Live clock and date, with 12/24-hour format and optional seconds
+- MPRIS media metadata and playback controls
 - Previous/next, play/pause, and 10-second seek controls
-- Expanded music view with elapsed/duration display when the player provides position data
-- CPU and RAM usage from local Linux system metrics, plus thermal-zone temperature when exposed
+- Expanded media details with elapsed/duration when the player exposes them
+- CPU and RAM usage from local Linux system metrics, plus optional thermal-zone temperature
 - Battery percentage and charging state through UPower
-- Six animated desktop companions: cat, fox, frog, bunny, penguin, and duck
+- Optional desktop companion (off by default)
 - Click to expand; double-click to enlarge
-- Drag upward to tuck the notch away; use its restore arrow to bring it back
-- Preferences for modules, clock, pet choice, and compact mode
+- Drag upward to tuck the pill away; use the restore arrow to bring it back
+- Preferences for modules, clock, companion, and compact mode
 - Local-only operation; no network access
 
 ## Install or update
@@ -36,4 +43,4 @@ Log out and back in, then enable or toggle Notch in GNOME Extensions.
 
 ## Notes
 
-Music support depends on the media player's MPRIS implementation. Position and duration are only shown when exposed by the player. CPU and memory readings use /proc; temperature is optional because not every device exposes a thermal zone at the same path. Notch has not yet been runtime-tested on every GNOME Shell version in its metadata.
+Theme adaptation follows GNOME's `color-scheme` preference and GTK theme name. Media support depends on the player's MPRIS implementation. CPU and memory readings use `/proc`; temperature is optional because hardware exposes different thermal zones. The extension has not yet been runtime-tested on every GNOME Shell version listed in its metadata.
