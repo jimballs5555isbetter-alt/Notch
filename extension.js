@@ -233,6 +233,7 @@ export default class NotchExtension extends Extension {
         this._restoreButton.visible = this._minimized;
         this._mediaBox.visible = this._showMedia && this._mediaPlaying && !this._minimized;
         this._pet.visible = this._showPet && !this._mediaPlaying && !this._minimized;
+        this._petCaption.visible = this._showPet && !this._mediaPlaying && this._expanded && !this._minimized;
         this._expandedPanel.visible = this._expanded && !this._minimized;
         this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized;
         this._setStyleClass(this._root, 'notch-expanded', this._expanded && !this._minimized);
