@@ -372,7 +372,7 @@ export default class NotchExtension extends Extension {
             const usedGiB = used / 1024 / 1024;
             const totalGiB = totalRam / 1024 / 1024;
             const cpuText = cpu === null ? '—' : `${cpu}%`;
-            const ramText = totalRam ? `${ramPercent}% (${usedGiB.toFixed(1)}/${totalGiB.toFixed(1)} GB)` : '—';
+            const ramText = totalRam ? `${ramPercent}% (${usedGiB.toFixed(1)}/${totalGiB.toFixed(1)} GiB)` : '—';
             const tempText = temp !== null ? `${temp}°C` : '—';
             this._expandedStats.text = `CPU ${cpuText}     RAM ${ramText}     CPU TEMP ${tempText}`;
         } catch (error) {
@@ -592,8 +592,7 @@ export default class NotchExtension extends Extension {
             const state = proxy.get_cached_property('State')?.unpack() ?? 0;
             const charging = state === 1;
             const full = state === 4;
-            const level = percentage >= 90 ? '100' : percentage >= 65 ? '80' :
-                percentage >= 40 ? '60' : percentage >= 20 ? '40' : '20';
+            const level = String(Math.max(10, Math.min(100, Math.round(percentage / 10) * 10)));
             this._batteryIcon.icon_name = charging ? 'battery-good-charging-symbolic' :
                 full ? 'battery-full-charged-symbolic' : `battery-level-${level}-symbolic`;
             this._batteryLabel.text = `${percentage}%${charging ? ' +' : ''}`;
