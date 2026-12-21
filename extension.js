@@ -321,7 +321,7 @@ export default class NotchExtension extends Extension {
 
     _syncPetAnimation(enabled) {
         if (enabled && !this._petTimer) {
-            this._petTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1400, () => {
+            this._petTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1900, () => {
                 if (this._pet?.visible) {
                     const targetY = this._petUp ? 0 : -3;
                     this._petUp = !this._petUp;
@@ -330,9 +330,12 @@ export default class NotchExtension extends Extension {
                 if (this._aquarium?.visible) {
                     const direction = this._fishDirection ? -1 : 1;
                     this._fishDirection = !this._fishDirection;
-                    this._aquariumFish.ease({ translation_x: direction * 13, duration: 1800, mode: Clutter.AnimationMode.EASE_IN_OUT });
-                    this._bubbleOne.ease({ translation_y: -5, duration: 900, mode: Clutter.AnimationMode.EASE_OUT });
-                    this._bubbleTwo.ease({ translation_y: -8, duration: 1200, mode: Clutter.AnimationMode.EASE_OUT });
+                    this._aquariumFish.ease({ translation_x: direction * 12, duration: 1800, mode: Clutter.AnimationMode.EASE_IN_OUT });
+                    // Reset bubbles below their resting point so each cycle visibly rises.
+                    this._bubbleOne.translation_y = 7;
+                    this._bubbleTwo.translation_y = 10;
+                    this._bubbleOne.ease({ translation_y: -5, duration: 1500, mode: Clutter.AnimationMode.EASE_OUT });
+                    this._bubbleTwo.ease({ translation_y: -8, duration: 1700, mode: Clutter.AnimationMode.EASE_OUT });
                 }
                 return GLib.SOURCE_CONTINUE;
             });
