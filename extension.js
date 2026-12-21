@@ -14,12 +14,16 @@ const PETS = { cat: '🐈', fox: '🦊', frog: '🐸', bunny: '🐇', penguin: '
 export default class NotchExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
+        this._interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
+        this._colorSchemeChangedId = this._interfaceSettings.connect('changed::color-scheme', () => this._syncColorScheme());
+        this._gtkThemeChangedId = this._interfaceSettings.connect('changed::gtk-theme', () => this._syncColorScheme());
         this._lastCpu = null;
         this._lastClick = 0;
         this._expanded = false;
         this._large = false;
         this._minimized = false;
         this._buildUI();
+        this._syncColorScheme();
         this._settingsChangedId = this._settings.connect('changed', () => this._syncSettings());
         this._clockTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             this._updateClock();
@@ -54,6 +58,23 @@ export default class NotchExtension extends Extension {
         this._updateMedia();
         this._updateBattery();
         this._updateMonitor();
+    }
+
+    _syncColorScheme() {
+        if (!this._root || !this._interfaceSettings)
+            return;
+        let scheme = 'default';
+        let gtkTheme = '';
+        try {
+            scheme = this._interfaceSettings.get_string('color-scheme');
+            gtkTheme = this._interfaceSettings.get_string('gtk-theme').toLowerCase();
+        } catch (error) {
+            // Keep the dark glass fallback if the desktop preference is unavailable.
+        }
+        const light = scheme === 'prefer-light' || (scheme === 'default' && !gtkTheme.includes('dark'));
+        this._root.remove_style_class_name('notch-light');
+        this._root.remove_style_class_name('notch-dark');
+        this._root.add_style_class_name(light ? 'notch-light' : 'notch-dark');
     }
 
     _buildUI() {
@@ -150,7 +171,7 @@ export default class NotchExtension extends Extension {
     _onMotion(event) {
         if (this._pressY === undefined)
             return Clutter.EVENT_PROPAGATE;
-        const [, x, y] = event.get_coords();
+        const [x, y] = event.get_coords();
         if (Math.abs(y - this._pressY) > 10 || Math.abs(x - this._pressX) > 10)
             this._dragged = true;
         return Clutter.EVENT_PROPAGATE;
@@ -159,7 +180,7 @@ export default class NotchExtension extends Extension {
     _onRelease(event) {
         if (this._pressY === undefined)
             return Clutter.EVENT_PROPAGATE;
-        const [, y] = event.get_coords();
+        const [x, y] = event.get_coords();
         const deltaY = y - this._pressY;
         const wasDragged = this._dragged;
         delete this._pressY;
@@ -234,6 +255,8 @@ export default class NotchExtension extends Extension {
         this._updateClock();
         this._updateBattery();
         this._updateMonitor();
+        this._applyPanelState();
+        this._syncColorScheme();
     }
 
     _updateClock() {
@@ -437,8 +460,14 @@ export default class NotchExtension extends Extension {
             if (timer)
                 GLib.Source.remove(timer);
         }
-        if (this._settingsChangedId)
+        if (this._settingsChangedId && this._settings)
             this._settings.disconnect(this._settingsChangedId);
+        if (this._interfaceSettings) {
+            if (this._colorSchemeChangedId)
+                this._interfaceSettings.disconnect(this._colorSchemeChangedId);
+            if (this._gtkThemeChangedId)
+                this._interfaceSettings.disconnect(this._gtkThemeChangedId);
+        }
         if (this._root) {
             this._root.disconnect(this._rootPressId);
             this._root.disconnect(this._rootMotionId);
@@ -449,11 +478,14 @@ export default class NotchExtension extends Extension {
             this._stylesheet = null;
         }
         if (this._root) {
-            Main.panel._centerBox.remove_child(this._root);
+            const parent = this._root.get_parent();
+            if (parent)
+                parent.remove_child(this._root);
             this._root.destroy();
         }
         this._root = null;
         this._player = null;
         this._settings = null;
+        this._interfaceSettings = null;
     }
 }
