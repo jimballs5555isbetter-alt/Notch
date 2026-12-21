@@ -1,4 +1,4 @@
-# Notch v8
+# Notch v9
 
 A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top panel.
 
@@ -23,6 +23,7 @@ A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top p
 - Eleven illustrated companions: cat, fox, frog, bunny, penguin, duck, slime, owl, axolotl, dragon and fish
 - Optional aquarium presentation with a swimming fish and repeating bubble animation
 - Preferences for modules, clock format, companion, aquarium mode and compact layout
+- Registers as a standard GNOME panel status-area indicator for compatibility with Multi Monitor Bar
 - Local-only operation; no network access
 
 ## Preferences
@@ -33,6 +34,16 @@ Open the GNOME Extensions app, select Notch, then open its preferences.
 - **Clock:** 12-hour or 24-hour time and optional seconds
 - **Your companion:** choose one of eleven illustrated companions or enable aquarium mode
 - **Layout and interaction:** compact mode and gesture reference
+
+## Multi-monitor setup
+
+Notch registers in GNOME's primary panel status area under the role:
+
+    notch@jimballs5555isbetter-alt
+
+With **Multi Monitor Bar** (`multi-monitors-bar@frederykabryan`), open that extension's preferences and use its indicator-transfer controls to assign Notch to a secondary monitor. Multi Monitor Bar transfers the indicator container: Notch moves to the selected panel rather than being independently duplicated on every monitor. To return it to the primary panel, remove the Notch assignment in Multi Monitor Bar's indicator-transfer settings.
+
+This integration uses Multi Monitor Bar's normal status-area indicator transfer path; Notch does not import or patch Multi Monitor Bar internals. The two extensions should be enabled together, and their actual panel layout should be checked after logging back into GNOME.
 
 ## Install or update
 
