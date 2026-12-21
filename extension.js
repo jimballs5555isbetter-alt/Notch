@@ -174,7 +174,8 @@ export default class NotchExtension extends Extension {
         this._pressX = x;
         this._pressTime = event.get_time();
         this._dragged = false;
-        return Clutter.EVENT_PROPAGATE;
+        // Keep the parent PanelMenu.Button from opening its empty popup menu.
+        return Clutter.EVENT_STOP;
     }
 
     _onMotion(event) {
@@ -183,7 +184,7 @@ export default class NotchExtension extends Extension {
         const [x, y] = event.get_coords();
         if (Math.abs(y - this._pressY) > 10 || Math.abs(x - this._pressX) > 10)
             this._dragged = true;
-        return Clutter.EVENT_PROPAGATE;
+        return Clutter.EVENT_STOP;
     }
 
     _onRelease(event) {
@@ -212,7 +213,7 @@ export default class NotchExtension extends Extension {
             }
             this._applyPanelState();
         }
-        return Clutter.EVENT_PROPAGATE;
+        return Clutter.EVENT_STOP;
     }
 
     _setMinimized(minimized) {
