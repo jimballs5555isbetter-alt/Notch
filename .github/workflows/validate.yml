@@ -34,7 +34,7 @@ jobs:
 
           metadata = json.loads(Path("metadata.json").read_text())
           assert metadata["uuid"] == "notch@jimballs5555isbetter-alt"
-          assert metadata["version"] == 7
+          assert metadata["version"] == 8
           assert Path("stylesheet.css").is_file(), "Missing extension stylesheet"
           extension_source = Path("extension.js").read_text()
           assert "Main.themeManager" not in extension_source, "Do not use the removed Main.themeManager API"
