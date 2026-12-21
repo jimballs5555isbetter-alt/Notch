@@ -139,7 +139,7 @@ export default class NotchExtension extends Extension {
                 return Clutter.EVENT_PROPAGATE;
             source = source.get_parent();
         }
-        const [, x, y] = event.get_coords();
+        const [x, y] = event.get_coords();
         this._pressY = y;
         this._pressX = x;
         this._pressTime = event.get_time();
@@ -159,7 +159,7 @@ export default class NotchExtension extends Extension {
     _onRelease(event) {
         if (this._pressY === undefined)
             return Clutter.EVENT_PROPAGATE;
-        const [, , y] = event.get_coords();
+        const [, y] = event.get_coords();
         const deltaY = y - this._pressY;
         const wasDragged = this._dragged;
         delete this._pressY;
