@@ -63,7 +63,7 @@ jobs:
           assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized" in extension
           assert "this._setStyleClass" in extension
           assert "this._mediaBox.visible = this._showMedia && this._mediaPlaying && !this._minimized" in extension
-          assert "this._pet.visible = this._showPet && !this._mediaPlaying && !this._minimized" in extension
+          assert "this._pet.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized" in extension
           assert "this._setPetArtwork" in extension
           assert "this._pet.gicon = new Gio.FileIcon({ file });" in extension
           assert len(list(Path("pets").glob("*.svg"))) == 10, "Expected exactly ten pixel pets"
