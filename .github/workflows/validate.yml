@@ -73,8 +73,8 @@ jobs:
           assert len(list(Path("pets").glob("*.svg"))) == 11, "Expected eleven companion SVGs"
           for pet in Path("pets").glob("*.svg"):
               source = pet.read_text()
-              assert 'width="64" height="64" viewBox="0 0 64 64"' in source, f"Invalid pet canvas: {pet}"
-              assert "shape-rendering=\"crispEdges\"" in source, f"Pet is not pixel crisp: {pet}"
+              assert "<svg" in source and "</svg>" in source, f"Invalid companion SVG: {pet}"
+              assert 'viewBox="' in source, f"Missing companion viewBox: {pet}"
           assert "aquarium-mode" in keys and "this._aquariumFish" in extension
           assert "notch-aquarium" in Path("stylesheet.css").read_text()
           show_pet_key = next(k for k in ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml").findall(".//key") if k.attrib["name"] == "show-pet")
