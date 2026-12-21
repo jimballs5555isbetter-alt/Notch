@@ -59,23 +59,23 @@ export default class NotchExtension extends Extension {
     _buildUI() {
         this._root = new St.BoxLayout({
             style_class: 'notch-root',
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
             reactive: true,
             track_hover: true,
         });
-        this._mainRow = new St.BoxLayout({ style_class: 'notch-main-row', vertical: false });
-        this._mainContent = new St.BoxLayout({ style_class: 'notch-main-content', vertical: false });
+        this._mainRow = new St.BoxLayout({ style_class: 'notch-main-row', orientation: Clutter.Orientation.HORIZONTAL });
+        this._mainContent = new St.BoxLayout({ style_class: 'notch-main-content', orientation: Clutter.Orientation.HORIZONTAL });
 
-        this._clockBox = new St.BoxLayout({ style_class: 'notch-clock', vertical: false });
+        this._clockBox = new St.BoxLayout({ style_class: 'notch-clock', orientation: Clutter.Orientation.HORIZONTAL });
         this._clockLabel = new St.Label({ style_class: 'notch-clock-label', y_align: Clutter.ActorAlign.CENTER });
         this._dateLabel = new St.Label({ style_class: 'notch-date-label', y_align: Clutter.ActorAlign.CENTER });
         this._clockBox.add_child(this._clockLabel);
         this._clockBox.add_child(this._dateLabel);
         this._mainContent.add_child(this._clockBox);
 
-        this._mediaBox = new St.BoxLayout({ style_class: 'notch-media', vertical: false });
+        this._mediaBox = new St.BoxLayout({ style_class: 'notch-media', orientation: Clutter.Orientation.HORIZONTAL });
         this._mediaIcon = new St.Icon({ icon_name: 'audio-x-generic-symbolic', style_class: 'notch-media-icon' });
         this._trackLabel = new St.Label({ style_class: 'notch-track-label', text: 'No media playing', y_align: Clutter.ActorAlign.CENTER });
         this._rewindButton = this._makeButton('media-seek-backward-symbolic', 'Seek back ten seconds', () => this._seek(-10));
@@ -88,7 +88,7 @@ export default class NotchExtension extends Extension {
             this._mediaBox.add_child(child);
         this._mainContent.add_child(this._mediaBox);
 
-        this._batteryBox = new St.BoxLayout({ style_class: 'notch-battery', vertical: false });
+        this._batteryBox = new St.BoxLayout({ style_class: 'notch-battery', orientation: Clutter.Orientation.HORIZONTAL });
         this._batteryIcon = new St.Icon({ icon_name: 'battery-missing-symbolic', style_class: 'notch-battery-icon' });
         this._batteryLabel = new St.Label({ style_class: 'notch-battery-label', y_align: Clutter.ActorAlign.CENTER });
         this._batteryBox.add_child(this._batteryIcon);
@@ -108,7 +108,7 @@ export default class NotchExtension extends Extension {
         this._mainRow.add_child(this._restoreButton);
         this._root.add_child(this._mainRow);
 
-        this._expandedPanel = new St.BoxLayout({ style_class: 'notch-expanded-panel', vertical: true });
+        this._expandedPanel = new St.BoxLayout({ style_class: 'notch-expanded-panel', orientation: Clutter.Orientation.VERTICAL });
         this._expandedTrack = new St.Label({ style_class: 'notch-expanded-track', text: 'Nothing playing', x_align: Clutter.ActorAlign.CENTER });
         this._expandedArtist = new St.Label({ style_class: 'notch-expanded-artist', text: 'Open a media player', x_align: Clutter.ActorAlign.CENTER });
         this._progressLabel = new St.Label({ style_class: 'notch-progress-label', text: '—:— / —:—', x_align: Clutter.ActorAlign.CENTER });
