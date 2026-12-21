@@ -152,6 +152,7 @@ export default class NotchExtension extends Extension {
         this._rootMotionId = this._root.connect('motion-event', (_actor, event) => this._onMotion(event));
         this._rootReleaseId = this._root.connect('button-release-event', (_actor, event) => this._onRelease(event));
         this._panelButton = new PanelMenu.Button(0.5, this.metadata.name, true);
+        this._panelButton.add_style_class_name('notch-panel-button');
         this._panelButton.add_child(this._root);
         Main.panel.addToStatusArea(this.uuid, this._panelButton, 0, 'center');
         this._stylesheet = this.getStylesheet();
