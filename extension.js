@@ -316,7 +316,7 @@ export default class NotchExtension extends Extension {
         const pet = PETS.includes(name) ? name : 'cat';
         const file = Gio.File.new_for_path(`${this.path}/pets/${pet}.svg`);
         this._pet.gicon = new Gio.FileIcon({ file });
-        this._pet.accessible_name = `${pet} pixel pet`;
+        this._pet.accessible_name = `${pet} companion`;
     }
 
     _syncPetAnimation(enabled) {
