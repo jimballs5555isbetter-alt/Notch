@@ -63,6 +63,16 @@ export default class NotchPreferences extends ExtensionPreferences {
         layout.add(help);
         page.add(layout);
 
+        const multiMonitor = new Adw.PreferencesGroup({
+            title: 'Multi Monitor Bar',
+            description: 'Notch registers as a normal GNOME panel indicator, so Multi Monitor Bar can transfer it to another display.',
+        });
+        multiMonitor.add(new Adw.ActionRow({
+            title: 'Move Notch to another monitor',
+            subtitle: 'Open Multi Monitor Bar preferences → Indicator transfer, then assign “notch@jimballs5555isbetter-alt” to the target display. Its transfer feature moves Notch; it does not duplicate it on every panel.',
+        }));
+        page.add(multiMonitor);
+
         window.add(page);
     }
 
