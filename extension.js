@@ -15,6 +15,13 @@ const PETS = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck', 'slime', 'owl', 
 export default class NotchExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
+        // Upgrade older installs whose saved toggles may have been disabled.
+        // Apply visible defaults once, then leave all future user choices alone.
+        if (this._settings.get_int('settings-version') < 1) {
+            for (const key of ['show-clock', 'show-date', 'show-media', 'show-battery', 'show-monitor', 'show-pet'])
+                this._settings.set_boolean(key, true);
+            this._settings.set_int('settings-version', 1);
+        }
         this._interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
         this._colorSchemeChangedId = this._interfaceSettings.connect('changed::color-scheme', () => this._syncColorScheme());
         this._gtkThemeChangedId = this._interfaceSettings.connect('changed::gtk-theme', () => this._syncColorScheme());
@@ -94,6 +101,8 @@ export default class NotchExtension extends Extension {
         });
         this._mainRow = new St.BoxLayout({ style_class: 'notch-main-row', orientation: Clutter.Orientation.HORIZONTAL });
         this._mainContent = new St.BoxLayout({ style_class: 'notch-main-content', orientation: Clutter.Orientation.HORIZONTAL });
+        this._compactClock = new St.Label({ style_class: 'notch-compact-clock', y_align: Clutter.ActorAlign.CENTER });
+        this._mainContent.add_child(this._compactClock);
 
         this._clockBox = new St.BoxLayout({ style_class: 'notch-clock', orientation: Clutter.Orientation.HORIZONTAL });
         this._clockLabel = new St.Label({ style_class: 'notch-clock-label', y_align: Clutter.ActorAlign.CENTER });
@@ -253,7 +262,7 @@ export default class NotchExtension extends Extension {
         this._mainContent.visible = !this._minimized;
         this._restoreButton.visible = this._minimized;
         this._mediaBox.visible = this._showMedia && this._mediaAvailable && !this._minimized;
-        const companionVisible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized;
+        const companionVisible = this._showPet && !this._minimized;
         this._pet.visible = companionVisible && !this._aquariumMode;
         this._aquarium.visible = companionVisible && this._aquariumMode;
         this._petCaption.visible = companionVisible && this._expanded;
@@ -284,6 +293,7 @@ export default class NotchExtension extends Extension {
         const showMonitor = this._settings.get_boolean('show-monitor');
         const showPet = this._settings.get_boolean('show-pet');
         this._clockBox.visible = showClock || showDate;
+        this._compactClock.visible = showClock || showDate;
         this._clockLabel.visible = showClock;
         this._dateLabel.visible = showDate;
         this._mediaControlsEnabled = showMedia;
@@ -357,6 +367,12 @@ export default class NotchExtension extends Extension {
             : (showSeconds ? '%H:%M:%S' : '%H:%M');
         this._clockLabel.text = now.format(format) ?? '';
         this._dateLabel.text = now.format('%a, %d %b') ?? '';
+        const compactParts = [];
+        if (this._settings.get_boolean('show-clock'))
+            compactParts.push(now.format(format) ?? '');
+        if (this._settings.get_boolean('show-date'))
+            compactParts.push(now.format('%a, %d %b') ?? '');
+        this._compactClock.text = compactParts.filter(Boolean).join('  ·  ');
         return GLib.SOURCE_CONTINUE;
     }
 
