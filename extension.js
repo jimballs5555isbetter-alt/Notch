@@ -10,7 +10,7 @@ const PLAYER_PATH = '/org/mpris/MediaPlayer2';
 const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
 const UPOWER_PATH = '/org/freedesktop/UPower/devices/DisplayDevice';
 const UPOWER_IFACE = 'org.freedesktop.UPower.Device';
-const PETS = { cat: '🐈', fox: '🦊', frog: '🐸', bunny: '🐇', penguin: '🐧', duck: '🦆' };
+const PETS = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck', 'slime', 'owl', 'axolotl', 'dragon'];
 
 export default class NotchExtension extends Extension {
     enable() {
@@ -24,6 +24,9 @@ export default class NotchExtension extends Extension {
         this._large = false;
         this._minimized = false;
         this._mediaAvailable = false;
+        this._mediaPlaying = false;
+        this._showPet = true;
+        this._showMedia = true;
         this._mprisProxies = new Map();
         this._sessionBus = null;
         this._systemBus = null;
@@ -88,7 +91,6 @@ export default class NotchExtension extends Extension {
         this._dateLabel = new St.Label({ style_class: 'notch-date-label', y_align: Clutter.ActorAlign.CENTER });
         this._clockBox.add_child(this._clockLabel);
         this._clockBox.add_child(this._dateLabel);
-        this._mainContent.add_child(this._clockBox);
 
         this._mediaBox = new St.BoxLayout({ style_class: 'notch-media', orientation: Clutter.Orientation.HORIZONTAL });
         this._mediaIcon = new St.Icon({ icon_name: 'audio-x-generic-symbolic', style_class: 'notch-media-icon' });
@@ -107,9 +109,9 @@ export default class NotchExtension extends Extension {
         this._batteryLabel = new St.Label({ style_class: 'notch-battery-label', y_align: Clutter.ActorAlign.CENTER });
         this._batteryBox.add_child(this._batteryIcon);
         this._batteryBox.add_child(this._batteryLabel);
-        this._mainContent.add_child(this._batteryBox);
 
-        this._pet = new St.Label({ style_class: 'notch-pet', text: PETS.cat, y_align: Clutter.ActorAlign.CENTER });
+        this._pet = new St.Icon({ style_class: 'notch-pet', icon_size: 32, y_align: Clutter.ActorAlign.CENTER });
+        this._setPetArtwork('cat');
         this._mainContent.add_child(this._pet);
         this._mainRow.add_child(this._mainContent);
 
@@ -140,6 +142,8 @@ export default class NotchExtension extends Extension {
         this._expandedPanel.add_child(this._expandedArtist);
         this._expandedPanel.add_child(this._mediaControlsRow);
         this._expandedPanel.add_child(this._progressLabel);
+        this._expandedPanel.add_child(this._clockBox);
+        this._expandedPanel.add_child(this._batteryBox);
         this._expandedPanel.add_child(this._expandedStats);
         this._expandedPanel.add_child(this._petCaption);
         this._root.add_child(this._expandedPanel);
@@ -227,6 +231,8 @@ export default class NotchExtension extends Extension {
     _applyPanelState() {
         this._mainContent.visible = !this._minimized;
         this._restoreButton.visible = this._minimized;
+        this._mediaBox.visible = this._showMedia && this._mediaPlaying && !this._minimized;
+        this._pet.visible = this._showPet && !this._mediaPlaying && !this._minimized;
         this._expandedPanel.visible = this._expanded && !this._minimized;
         this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized;
         this._setStyleClass(this._root, 'notch-expanded', this._expanded && !this._minimized);
@@ -256,14 +262,14 @@ export default class NotchExtension extends Extension {
         this._clockBox.visible = showClock || showDate;
         this._clockLabel.visible = showClock;
         this._dateLabel.visible = showDate;
-        this._mediaBox.visible = showMedia;
         this._mediaControlsEnabled = showMedia;
         this._batteryBox.visible = showBattery;
         this._monitorEnabled = showMonitor;
-        this._pet.visible = showPet;
+        this._showPet = showPet;
+        this._showMedia = showMedia;
         this._syncPetAnimation(showPet);
         const pet = this._settings.get_string('pet-type');
-        this._pet.text = PETS[pet] ?? PETS.cat;
+        this._setPetArtwork(pet);
         this._petCaption.text = `Your ${pet} companion`;
         this._petCaption.visible = showPet;
         this._expandedStats.visible = showMonitor;
@@ -273,6 +279,13 @@ export default class NotchExtension extends Extension {
         this._updateMonitor();
         this._applyPanelState();
         this._syncColorScheme();
+    }
+
+    _setPetArtwork(name) {
+        const pet = PETS.includes(name) ? name : 'cat';
+        const file = Gio.File.new_for_path(`${this.path}/pets/${pet}.svg`);
+        this._pet.gicon = new Gio.FileIcon({ file });
+        this._pet.accessible_name = `${pet} pixel pet`;
     }
 
     _syncPetAnimation(enabled) {
@@ -403,6 +416,7 @@ export default class NotchExtension extends Extension {
         this._player = this._getPlayer();
         if (!this._player) {
             this._mediaAvailable = false;
+            this._mediaPlaying = false;
             this._mediaIcon.visible = false;
             this._trackLabel.visible = false;
             this._applyPanelState();
@@ -429,6 +443,7 @@ export default class NotchExtension extends Extension {
             this._expandedArtist.text = artist || 'Unknown artist';
             const status = this._player.get_cached_property('PlaybackStatus')?.unpack();
             const playing = status === 'Playing';
+            this._mediaPlaying = playing;
             this._playButton.child.icon_name = playing
                 ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
             this._mediaIcon.icon_name = playing ? 'audio-volume-high-symbolic' : 'audio-x-generic-symbolic';
@@ -436,13 +451,16 @@ export default class NotchExtension extends Extension {
             const length = metadata['mpris:length']?.unpack?.() ?? metadata['mpris:length'] ?? 0;
             this._progressLabel.text = `${this._formatTime(position)} / ${this._formatTime(length)}`;
             this._setMediaControlsSensitive(true);
+            this._applyPanelState();
         } catch (error) {
             this._mediaAvailable = false;
+            this._mediaPlaying = false;
             this._mediaIcon.visible = false;
             this._trackLabel.visible = false;
             this._applyPanelState();
             this._trackLabel.text = '';
             this._setMediaControlsSensitive(false);
+            this._applyPanelState();
         }
         return GLib.SOURCE_CONTINUE;
     }
