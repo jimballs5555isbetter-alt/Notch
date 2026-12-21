@@ -59,7 +59,7 @@ export default class NotchExtension extends Extension {
         Main.panel._centerBox.insert_child_at_index(this._root, 0);
         this._stylesheet = this.getStylesheet();
         if (this._stylesheet)
-            Main.layoutManager.addChrome(this._root);
+            Main.themeManager.loadStylesheet(this._stylesheet);
     }
 
     _makeButton(iconName, accessibleName, callback) {
@@ -180,6 +180,10 @@ export default class NotchExtension extends Extension {
             GLib.Source.remove(this._mediaTimer);
         if (this._settingsChangedId)
             this._settings.disconnect(this._settingsChangedId);
+        if (this._stylesheet) {
+            Main.themeManager.unloadStylesheet(this._stylesheet);
+            this._stylesheet = null;
+        }
         if (this._root) {
             Main.panel._centerBox.remove_child(this._root);
             this._root.destroy();
