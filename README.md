@@ -1,10 +1,12 @@
-# Notch v9
+# Notch v10
 
 A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top panel.
 
 ## Appearance and interaction
 
 - Compact black pill with a subtle edge, soft shadow and restrained red controls
+- Collapsed view shows enabled clock/date, media and companion modules without needing to open the panel
+- Existing installations receive a one-time migration enabling the standard modules; later preference choices are preserved
 - Click once to expand; double-click to enlarge; drag upward to tuck away
 - Click the restore arrow to bring back a tucked-away notch
 - Expanded layout separates media details, playback controls, clock, battery, system metrics and companion caption
