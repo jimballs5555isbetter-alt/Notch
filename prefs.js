@@ -41,9 +41,9 @@ export default class NotchPreferences extends ExtensionPreferences {
         });
         const petRow = new Adw.ComboRow({
             title: 'Pet',
-            model: Gtk.StringList.new(['Cat', 'Fox', 'Frog', 'Bunny', 'Penguin', 'Duck']),
+            model: Gtk.StringList.new(['Cat', 'Fox', 'Frog', 'Bunny', 'Penguin', 'Duck', 'Slime', 'Owl', 'Axolotl', 'Dragon']),
         });
-        const petTypes = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck'];
+        const petTypes = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck', 'slime', 'owl', 'axolotl', 'dragon'];
         const current = settings.get_string('pet-type');
         petRow.selected = Math.max(0, petTypes.indexOf(current));
         petRow.connect('notify::selected', () => {
