@@ -1,30 +1,38 @@
-# Notch v7
+# Notch v8
 
 A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top panel.
 
-## Design
+## Appearance and interaction
 
-- Compact rounded black pill, centred and attached to the top panel
-- Shows the current media track when a player is active, including paused tracks
-- Shows a companion when media is unavailable or hidden, with an optional glass aquarium
-- Click to expand; double-click to enlarge; drag upward to tuck away
-- Expanded layout gives media, clock, battery and system information room to breathe
-- Restrained red controls and keyboard focus styling
+- Compact black pill with a subtle edge, soft shadow and restrained red controls
+- Click once to expand; double-click to enlarge; drag upward to tuck away
+- Click the restore arrow to bring back a tucked-away notch
+- Expanded layout separates media details, playback controls, clock, battery, system metrics and companion caption
+- Compact mode reduces padding and spacing
+- Aquarium mode uses a blue glass tank, goldfish artwork and continuously rising bubbles
 
 ## Features
 
 - Live clock and date, 12/24-hour format, optional seconds
-- MPRIS media title, artist, playback state and elapsed/duration display
-- Play/pause, previous/next, and seek controls where the player advertises support
-- Media elapsed time refreshes once per second independently of player metadata polling
-- CPU usage and memory percentage plus used/total RAM in GiB
-- Best-effort CPU temperature from thermal zones identified as CPU/package sensors
-- Battery percentage and charging state through UPower, with valid freedesktop battery icon names
-- Eleven companion choices, including a new fish
-- Aquarium mode with blue layered water, glass highlights, swimming fish and rising bubbles
-- Larger aquarium presentation when the notch is expanded
-- Preferences for modules, clock format, pet choice, aquarium mode and compact mode
+- MPRIS track title, artist, playback state and elapsed/duration display
+- Play/pause, previous/next and ±10-second seek controls, gated by player capabilities
+- Media progress refreshes once per second independently of metadata polling
+- CPU utilization, memory utilization and used/total RAM
+- Best-effort CPU/package temperature from identified thermal zones
+- Battery percentage, charging state and freedesktop battery icons through UPower
+- Eleven illustrated companions: cat, fox, frog, bunny, penguin, duck, slime, owl, axolotl, dragon and fish
+- Optional aquarium presentation with a swimming fish and repeating bubble animation
+- Preferences for modules, clock format, companion, aquarium mode and compact layout
 - Local-only operation; no network access
+
+## Preferences
+
+Open the GNOME Extensions app, select Notch, then open its preferences.
+
+- **Modules:** clock, date, media, battery, system monitor and companion visibility
+- **Clock:** 12-hour or 24-hour time and optional seconds
+- **Your companion:** choose one of eleven illustrated companions or enable aquarium mode
+- **Layout and interaction:** compact mode and gesture reference
 
 ## Install or update
 
@@ -35,7 +43,7 @@ From an existing checkout:
     git pull --ff-only
     bash install.sh
 
-Log out of GNOME and back in after updating, then enable Notch from the Extensions app or run:
+Then log out and back in to GNOME, or restart the GNOME session where supported. Enable the extension:
 
     gnome-extensions enable notch@jimballs5555isbetter-alt
 
@@ -46,18 +54,15 @@ Log out of GNOME and back in after updating, then enable Notch from the Extensio
 
 ## Troubleshooting
 
-Inspect the extension state:
-
     gnome-extensions info notch@jimballs5555isbetter-alt
-
-Inspect recent GNOME Shell errors:
-
     journalctl --user -b | grep -iE 'notch|gnome-shell'
 
-If GNOME reports that the extension does not exist after installation, confirm that this folder exists:
+Confirm the installed folder exists:
 
     ~/.local/share/gnome-shell/extensions/notch@jimballs5555isbetter-alt
 
-## Compatibility notes
+## Compatibility and testing
 
-Media support depends on the player's MPRIS implementation. Individual controls are enabled only when the player reports that the corresponding operation is supported. CPU and memory data come from Linux `/proc`; CPU temperature is optional and is shown only when a thermal zone identifies itself as a CPU/package sensor. Battery data depends on UPower. Static CI checks validate syntax, metadata, schemas and selected regressions; they do not replace live testing on each GNOME Shell release. Nested media controls stop the parent panel button from opening an empty menu.
+The extension declares GNOME Shell 45–51 compatibility. CI checks JavaScript module syntax, shell-script syntax, metadata, GSettings schema compilation, settings-key consistency and companion SVG validity. These are static checks: they do not render the GNOME Shell UI or replace live testing on each supported GNOME version.
+
+Media support depends on the player's MPRIS implementation. Individual controls are enabled only when the player advertises the relevant capability. CPU and memory values come from Linux `/proc`; CPU temperature is optional. Battery information depends on UPower.
