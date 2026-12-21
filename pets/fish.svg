@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 96 64">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0b5"/><stop offset="1" stop-color="#e99a45"/></linearGradient></defs>
+<path d="M23 32C35 12 66 11 80 31C67 51 36 52 23 32Z" fill="url(#gold)" stroke="#9a6035" stroke-width="2.5"/>
+<path d="M24 32L5 15Q10 32 5 49Z" fill="#e99a45" stroke="#9a6035" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M43 17Q49 5 61 14L57 21Z" fill="#f6c36f" stroke="#9a6035" stroke-width="2"/>
+<path d="M43 47Q50 58 61 49L57 42Z" fill="#f6c36f" stroke="#9a6035" stroke-width="2"/>
+<circle cx="68" cy="26" r="3.2" fill="#25364a"/><circle cx="69" cy="25" r="1.1" fill="#fff"/>
+<path d="M79 35Q84 39 88 34" fill="none" stroke="#9a6035" stroke-width="2" stroke-linecap="round"/>
+<path d="M33 27Q40 22 47 25" fill="none" stroke="#fff8dc" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+</svg>
