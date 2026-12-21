@@ -35,6 +35,10 @@ jobs:
           metadata = json.loads(Path("metadata.json").read_text())
           assert metadata["uuid"] == "notch@jimballs5555isbetter-alt"
           assert metadata["version"] == 4
+          assert Path("stylesheet.css").is_file(), "Missing extension stylesheet"
+          extension_source = Path("extension.js").read_text()
+          assert "this.dir.get_child('stylesheet.css')" in extension_source, "Use the supported extension directory for stylesheet lookup"
+          assert "this.getStylesheet()" not in extension_source, "Removed Extension.getStylesheet() API must not be used"
           assert "51" in metadata["shell-version"]
 
           schema = ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml")
