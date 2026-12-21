@@ -1,57 +1,39 @@
-# Notch
+# Notch v3
 
-A customizable, dark glass-style GNOME top-bar hub for GNOME Shell 45 and newer.
+An interactive glass-style GNOME top-bar hub for GNOME Shell 45+.
 
 ## Features
 
-### At a glance
-- Live clock with optional seconds
-- 12-hour or 24-hour time
-- Date display
-- Laptop battery percentage and charging indicator
-- MPRIS media title, artist, playback state, and controls
+- Live clock, date, 12/24-hour format, and optional seconds
+- MPRIS music metadata and playback controls
+- Previous/next, play/pause, and 10-second seek controls
+- Expanded music view with elapsed/duration display when the player provides position data
+- CPU and RAM usage from local Linux system metrics, plus thermal-zone temperature when exposed
+- Battery percentage and charging state through UPower
+- Six animated desktop companions: cat, fox, frog, bunny, penguin, and duck
+- Click to expand; double-click to enlarge
+- Drag upward to tuck the notch away; use its restore arrow to bring it back
+- Preferences for modules, clock, pet choice, and compact mode
+- Local-only operation; no network access
 
-### Controls and customization
-- Previous, play/pause, and next media controls
-- Independent switches for clock, date, media, and battery modules
-- Compact mode
-- 12-hour clock and seconds preferences
-- Native GNOME Extensions enable/disable switch
-- Preferences organized into Display, Clock, and Layout sections
-- Dark translucent styling with hover and pressed states
-- No network access or account required
-
-## Install
-
-Clone the repository and run the installer:
+## Install or update
 
     git clone https://github.com/jimballs5555isbetter-alt/Notch.git
     cd Notch
     bash install.sh
 
-Log out and back in, then enable **Notch** in the GNOME Extensions app.
+For an existing checkout:
 
-## Update
-
-From the repository folder:
-
+    cd ~/Notch
     git pull
     bash install.sh
 
-Then log out and back in (or restart GNOME Shell where supported), and toggle Notch off and on.
+Log out and back in, then enable or toggle Notch in GNOME Extensions.
 
 ## Uninstall
 
-From the repository folder:
-
     bash uninstall.sh
 
-Log out and back in if GNOME still lists the extension.
+## Notes
 
-## Technical notes
-
-- Media integration uses the desktop MPRIS D-Bus interface.
-- Battery information is read from UPower when available.
-- Settings are stored with GNOME GSettings.
-- The extension is designed to work locally and does not make network requests.
-- This project is community software and has not yet been tested across every GNOME Shell version listed in its metadata.
+Music support depends on the media player's MPRIS implementation. Position and duration are only shown when exposed by the player. CPU and memory readings use /proc; temperature is optional because not every device exposes a thermal zone at the same path. Notch has not yet been runtime-tested on every GNOME Shell version in its metadata.
