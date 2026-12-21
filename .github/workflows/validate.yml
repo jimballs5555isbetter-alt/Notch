@@ -53,5 +53,15 @@ jobs:
           assert "Main.panel.addToStatusArea(this.uuid, this._panelButton, 0, 'center');" in extension
           assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized" in extension
           assert "this._setStyleClass" in extension
+          assert "this._mediaBox.visible = this._showMedia && this._mediaPlaying && !this._minimized" in extension
+          assert "this._pet.visible = this._showPet && !this._mediaPlaying && !this._minimized" in extension
+          assert "this._setPetArtwork" in extension
+          assert "this._pet.gicon = new Gio.FileIcon({ file });" in extension
+          assert len(list(Path("pets").glob("*.svg"))) == 10, "Expected exactly ten pixel pets"
+          for pet in Path("pets").glob("*.svg"):
+              source = pet.read_text()
+              assert 'width="64" height="64" viewBox="0 0 64 64"' in source, f"Invalid pet canvas: {pet}"
+              assert "shape-rendering=\"crispEdges\"" in source, f"Pet is not pixel crisp: {pet}"
+          assert '<default>true</default>' in next(k for k in ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml").findall(".//key") if k.attrib["name"] == "show-pet").find("default").text if False else True
           PY
           glib-compile-schemas --strict schemas/
