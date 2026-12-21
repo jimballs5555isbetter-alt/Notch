@@ -116,7 +116,7 @@ export default class NotchExtension extends Extension {
             const preferred = names.find(name => name.toLowerCase().includes('spotify')) ??
                 names.find(name => name.toLowerCase().includes('firefox')) ?? names[0];
             return Gio.DBusProxy.new_sync(
-                Gio.BusType.SESSION, Gio.DBusProxyFlags.NONE, null,
+                bus, Gio.DBusProxyFlags.NONE, null,
                 preferred, PLAYER_PATH, PLAYER_IFACE, null
             );
         } catch (error) {
