@@ -22,6 +22,7 @@ export default class NotchExtension extends Extension {
         this._expanded = false;
         this._large = false;
         this._minimized = false;
+        this._mediaAvailable = false;
         this._buildUI();
         this._syncColorScheme();
         this._settingsChangedId = this._settings.connect('changed', () => this._syncSettings());
@@ -232,7 +233,7 @@ export default class NotchExtension extends Extension {
         this._mainContent.visible = !this._minimized;
         this._restoreButton.visible = this._minimized;
         this._expandedPanel.visible = this._expanded && !this._minimized;
-        this._mediaControlsRow.visible = this._mediaControlsEnabled && this._expanded && !this._minimized;
+        this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized;
         this._setStyleClass(this._root, 'notch-expanded', this._expanded && !this._minimized);
         this._setStyleClass(this._root, 'notch-large', this._large && !this._minimized);
         this._setStyleClass(this._root, 'notch-minimized', this._minimized);
@@ -372,7 +373,11 @@ export default class NotchExtension extends Extension {
             return GLib.SOURCE_REMOVE;
         this._player = this._getPlayer();
         if (!this._player) {
-            this._trackLabel.text = 'No media playing';
+            this._mediaAvailable = false;
+            this._mediaIcon.visible = false;
+            this._trackLabel.visible = false;
+            this._applyPanelState();
+            this._trackLabel.text = '';
             this._expandedTrack.text = 'Nothing playing';
             this._expandedArtist.text = 'Start music in a compatible player';
             this._progressLabel.text = '—:— / —:—';
@@ -382,11 +387,14 @@ export default class NotchExtension extends Extension {
             return GLib.SOURCE_CONTINUE;
         }
         try {
+            this._mediaAvailable = true;
+            this._mediaIcon.visible = true;
+            this._trackLabel.visible = true;
             const metadata = this._player.get_cached_property('Metadata')?.deep_unpack() ?? {};
             const title = metadata['xesam:title'] ?? 'Unknown track';
             const artists = metadata['xesam:artist'] ?? [];
             const artist = Array.isArray(artists) ? artists.join(', ') : String(artists);
-            this._trackLabel.text = artist ? `${title} — ${artist}` : title;
+            this._trackLabel.text = title;
             this._expandedTrack.text = title;
             this._expandedArtist.text = artist || 'Unknown artist';
             const status = this._player.get_cached_property('PlaybackStatus')?.unpack();
@@ -399,7 +407,11 @@ export default class NotchExtension extends Extension {
             this._progressLabel.text = `${this._formatTime(position)} / ${this._formatTime(length)}`;
             this._setMediaControlsSensitive(true);
         } catch (error) {
-            this._trackLabel.text = 'Media information unavailable';
+            this._mediaAvailable = false;
+            this._mediaIcon.visible = false;
+            this._trackLabel.visible = false;
+            this._applyPanelState();
+            this._trackLabel.text = '';
             this._setMediaControlsSensitive(false);
         }
         return GLib.SOURCE_CONTINUE;
