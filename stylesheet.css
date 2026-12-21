@@ -1,18 +1,18 @@
 .notch-root {
-    spacing: 13px;
-    padding: 4px 15px;
+    spacing: 0;
+    padding: 4px 14px;
     margin-top: 3px;
     margin-bottom: 3px;
     border-radius: 20px;
-    background-color: rgba(10, 11, 16, 0.90);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 3px 16px rgba(0, 0, 0, 0.32);
+    background-color: rgba(10, 11, 16, 0.91);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.34);
+    transition-duration: 180ms;
 }
-.notch-root.notch-compact {
-    spacing: 8px;
-    padding: 3px 10px;
-    border-radius: 15px;
-}
+.notch-root.notch-compact { padding: 3px 9px; border-radius: 15px; }
+.notch-main-row, .notch-main-content { spacing: 12px; }
+.notch-root.notch-compact .notch-main-row,
+.notch-root.notch-compact .notch-main-content { spacing: 7px; }
 .notch-clock, .notch-media, .notch-battery { spacing: 7px; }
 .notch-clock-label {
     color: rgba(255,255,255,0.98);
@@ -21,26 +21,37 @@
     font-feature-settings: "tnum";
 }
 .notch-date-label { color: rgba(220,225,238,0.72); font-size: 0.78em; padding-left: 2px; }
-.notch-track-label {
-    color: rgba(245,247,255,0.90);
-    font-size: 0.8em;
-    max-width: 190px;
-}
-.notch-media-icon, .notch-battery-icon {
-    icon-size: 13px;
-    color: rgba(220,225,238,0.78);
-}
-.notch-battery-label {
-    color: rgba(220,225,238,0.82);
-    font-size: 0.78em;
-    font-feature-settings: "tnum";
-}
-.notch-control {
-    min-width: 23px;
-    min-height: 23px;
-    padding: 2px;
-    border-radius: 50%;
-}
+.notch-track-label { color: rgba(245,247,255,0.90); font-size: 0.8em; max-width: 180px; }
+.notch-media-icon, .notch-battery-icon { icon-size: 13px; color: rgba(220,225,238,0.78); }
+.notch-battery-label { color: rgba(220,225,238,0.82); font-size: 0.78em; font-feature-settings: "tnum"; }
+.notch-control { min-width: 23px; min-height: 23px; padding: 2px; border-radius: 50%; }
 .notch-control:hover { background-color: rgba(255,255,255,0.14); }
 .notch-control:active { background-color: rgba(255,255,255,0.22); }
 .notch-control-icon { icon-size: 12px; color: rgba(255,255,255,0.94); }
+.notch-pet {
+    font-size: 18px;
+    min-width: 24px;
+    text-align: center;
+    animation: notch-pet-bob 2.8s ease-in-out infinite;
+}
+.notch-expanded-panel {
+    spacing: 5px;
+    padding: 12px 14px 8px 14px;
+    min-width: 280px;
+    border-top: 1px solid rgba(255,255,255,0.10);
+}
+.notch-expanded-track { color: rgba(255,255,255,0.98); font-size: 1.08em; font-weight: 700; }
+.notch-expanded-artist { color: rgba(220,225,238,0.72); font-size: 0.88em; }
+.notch-progress-label { color: rgba(220,225,238,0.62); font-size: 0.78em; font-feature-settings: "tnum"; }
+.notch-stats { color: rgba(190,210,245,0.9); font-size: 0.82em; font-feature-settings: "tnum"; }
+.notch-pet-caption { color: rgba(220,225,238,0.55); font-size: 0.72em; }
+.notch-restore { min-width: 28px; min-height: 22px; border-radius: 12px; }
+.notch-restore:hover { background-color: rgba(255,255,255,0.14); }
+.notch-root.notch-expanded { border-radius: 22px; }
+.notch-root.notch-large .notch-expanded-panel { min-width: 360px; padding: 18px 22px 14px 22px; spacing: 9px; }
+.notch-root.notch-large .notch-expanded-track { font-size: 1.25em; }
+.notch-root.notch-minimized { padding: 2px 8px; border-radius: 12px; }
+@keyframes notch-pet-bob {
+    0%, 100% { translation-y: 0px; }
+    50% { translation-y: -3px; }
+}
