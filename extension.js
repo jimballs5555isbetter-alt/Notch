@@ -47,6 +47,10 @@ export default class NotchExtension extends Extension {
             this._updateMedia();
             return GLib.SOURCE_CONTINUE;
         });
+        this._progressTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+            this._updateMediaProgress();
+            return GLib.SOURCE_CONTINUE;
+        });
         this._batteryTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 30, () => {
             this._updateBattery();
             return GLib.SOURCE_CONTINUE;
@@ -169,7 +173,9 @@ export default class NotchExtension extends Extension {
         let source = event.get_source();
         while (source && source !== this._root) {
             if (source instanceof St.Button)
-                return Clutter.EVENT_PROPAGATE;
+                // Let the child button handle the click, but do not let the
+                // parent PanelMenu.Button open its unused popup menu.
+                return Clutter.EVENT_STOP;
             source = source.get_parent();
         }
         const [x, y] = event.get_coords();
@@ -527,6 +533,23 @@ export default class NotchExtension extends Extension {
         return GLib.SOURCE_CONTINUE;
     }
 
+    _updateMediaProgress() {
+        if (!this._progressLabel || !this._mediaAvailable)
+            return GLib.SOURCE_CONTINUE;
+
+        const now = GLib.get_monotonic_time();
+        let position = this._mediaPositionUs;
+        if (this._mediaPlaying)
+            position += Math.max(0, now - this._mediaPositionAt);
+
+        if (this._mediaDurationUs > 0)
+            position = Math.min(position, this._mediaDurationUs);
+
+        this._progressLabel.text =
+            `${this._formatTime(position)} / ${this._formatTime(this._mediaDurationUs)}`;
+        return GLib.SOURCE_CONTINUE;
+    }
+
     _formatTime(microseconds) {
         const seconds = Math.max(0, Math.floor(Number(microseconds) / 1000000) || 0);
         return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -602,7 +625,7 @@ export default class NotchExtension extends Extension {
     }
 
     disable() {
-        for (const timer of [this._clockTimer, this._mediaTimer, this._batteryTimer, this._monitorTimer, this._petTimer]) {
+        for (const timer of [this._clockTimer, this._mediaTimer, this._progressTimer, this._batteryTimer, this._monitorTimer, this._petTimer]) {
             if (timer)
                 GLib.Source.remove(timer);
         }
