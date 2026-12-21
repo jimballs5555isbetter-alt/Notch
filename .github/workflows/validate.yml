@@ -62,7 +62,7 @@ jobs:
           assert "Main.panel.addToStatusArea(this.uuid, this._panelButton, 0, 'center');" in extension
           assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized" in extension
           assert "this._setStyleClass" in extension
-          assert "this._mediaBox.visible = this._showMedia && this._mediaPlaying && !this._minimized" in extension
+          assert "this._mediaBox.visible = this._showMedia && this._mediaAvailable && !this._minimized" in extension
           assert "this._pet.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized" in extension
           assert "this._setPetArtwork" in extension
           assert "this._pet.gicon = new Gio.FileIcon({ file });" in extension
