@@ -22,17 +22,33 @@ jobs:
         run: |
           bash -n install.sh
           bash -n uninstall.sh
-      - name: Validate metadata and compile GSettings schema
+      - name: Validate source, metadata, and GSettings schema
         run: |
           sudo apt-get update
           sudo apt-get install -y libglib2.0-bin
           python3 - <<'PY'
           import json
+          import re
           import xml.etree.ElementTree as ET
-          with open("metadata.json", encoding="utf-8") as f:
-              metadata = json.load(f)
+          from pathlib import Path
+
+          metadata = json.loads(Path("metadata.json").read_text())
           assert metadata["uuid"] == "notch@jimballs5555isbetter-alt"
           assert metadata["version"] == 4
-          ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml")
+          assert "51" in metadata["shell-version"]
+
+          schema = ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml")
+          keys = {node.attrib["name"] for node in schema.findall(".//key")}
+          extension = Path("extension.js").read_text()
+          prefs = Path("prefs.js").read_text()
+
+          referenced = set(re.findall(r"(?:get_boolean|get_string)\('([^']+)'\)", extension))
+          referenced |= set(re.findall(r"settings\.bind\('([^']+)'", prefs))
+          referenced |= set(re.findall(r"settings\.set_string\('([^']+)'", prefs))
+          assert referenced <= keys, f"Settings missing from schema: {referenced - keys}"
+
+          assert "toggle_style_class_name" not in extension, "Unsupported St.Widget style API"
+          assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._expanded && !this._minimized" in extension
+          assert "this._setStyleClass" in extension
           PY
           glib-compile-schemas --strict schemas/
