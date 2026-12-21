@@ -48,7 +48,7 @@ jobs:
           assert referenced <= keys, f"Settings missing from schema: {referenced - keys}"
 
           assert "toggle_style_class_name" not in extension, "Unsupported St.Widget style API"
-          assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._expanded && !this._minimized" in extension
+          assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized" in extension
           assert "this._setStyleClass" in extension
           PY
           glib-compile-schemas --strict schemas/
