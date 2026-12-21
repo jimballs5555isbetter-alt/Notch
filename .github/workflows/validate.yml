@@ -34,7 +34,7 @@ jobs:
 
           metadata = json.loads(Path("metadata.json").read_text())
           assert metadata["uuid"] == "notch@jimballs5555isbetter-alt"
-          assert metadata["version"] == 6
+          assert metadata["version"] == 7
           assert Path("stylesheet.css").is_file(), "Missing extension stylesheet"
           extension_source = Path("extension.js").read_text()
           assert "Main.themeManager" not in extension_source, "Do not use the removed Main.themeManager API"
@@ -70,11 +70,13 @@ jobs:
           assert "this._pet.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized" in extension
           assert "this._setPetArtwork" in extension
           assert "this._pet.gicon = new Gio.FileIcon({ file });" in extension
-          assert len(list(Path("pets").glob("*.svg"))) == 10, "Expected exactly ten pixel pets"
+          assert len(list(Path("pets").glob("*.svg"))) == 11, "Expected eleven companion SVGs"
           for pet in Path("pets").glob("*.svg"):
               source = pet.read_text()
               assert 'width="64" height="64" viewBox="0 0 64 64"' in source, f"Invalid pet canvas: {pet}"
               assert "shape-rendering=\"crispEdges\"" in source, f"Pet is not pixel crisp: {pet}"
+          assert "aquarium-mode" in keys and "this._aquariumFish" in extension
+          assert "notch-aquarium" in Path("stylesheet.css").read_text()
           show_pet_key = next(k for k in ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml").findall(".//key") if k.attrib["name"] == "show-pet")
           assert show_pet_key.find("default").text.strip() == "true", "Idle pet should be enabled by default"
           PY
