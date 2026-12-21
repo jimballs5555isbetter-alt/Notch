@@ -130,10 +130,23 @@ export default class NotchExtension extends Extension {
             const names = result.deep_unpack()[0].filter(name => name.startsWith('org.mpris.MediaPlayer2.'));
             if (names.length === 0)
                 return null;
-            const preferred = names.find(name => name.toLowerCase().includes('spotify')) ??
-                names.find(name => name.toLowerCase().includes('firefox')) ?? names[0];
-            return Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.NONE, null,
-                preferred, PLAYER_PATH, PLAYER_IFACE, null);
+            const orderedNames = [
+                ...names.filter(name => name.toLowerCase().includes('spotify')),
+                ...names.filter(name => name.toLowerCase().includes('firefox')),
+                ...names.filter(name => !name.toLowerCase().includes('spotify') &&
+                    !name.toLowerCase().includes('firefox')),
+            ];
+            const players = orderedNames.map(name => {
+                try {
+                    return Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.NONE, null,
+                        name, PLAYER_PATH, PLAYER_IFACE, null);
+                } catch (error) {
+                    return null;
+                }
+            }).filter(player => player !== null);
+            return players.find(player =>
+                player.get_cached_property('PlaybackStatus')?.unpack() === 'Playing'
+            ) ?? players[0] ?? null;
         } catch (error) {
             return null;
         }
