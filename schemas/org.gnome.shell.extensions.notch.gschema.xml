@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.notch" path="/org/gnome/shell/extensions/notch/">
+    <key name="settings-version" type="i"><default>0</default><summary>Internal settings migration version</summary></key>
     <key name="show-clock" type="b"><default>true</default><summary>Show clock</summary></key>
     <key name="show-date" type="b"><default>true</default><summary>Show date</summary></key>
     <key name="show-media" type="b"><default>true</default><summary>Show media controls</summary></key>
