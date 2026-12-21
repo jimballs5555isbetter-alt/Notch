@@ -1,4 +1,4 @@
-# Notch v5
+# Notch v6
 
 A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top panel.
 
@@ -16,7 +16,7 @@ A pure-black, Dynamic Island-style hub attached to the centre of the GNOME top p
 - Live clock and date, 12/24-hour format, optional seconds
 - MPRIS media title, artist, playback state and elapsed/duration display
 - Play/pause, previous/next, and seek controls where the player advertises support
-- Elapsed time advances smoothly between media metadata updates
+- Media elapsed time refreshes once per second independently of player metadata polling
 - CPU usage and memory percentage plus used/total RAM in GiB
 - Best-effort CPU temperature from thermal zones identified as CPU/package sensors
 - Battery percentage and charging state through UPower, with valid freedesktop battery icon names
@@ -58,4 +58,4 @@ If GNOME reports that the extension does not exist after installation, confirm t
 
 ## Compatibility notes
 
-Media support depends on the player's MPRIS implementation. Individual controls are enabled only when the player reports that the corresponding operation is supported. CPU and memory data come from Linux `/proc`; CPU temperature is optional and is shown only when a thermal zone identifies itself as a CPU/package sensor. Battery data depends on UPower. Static CI checks validate syntax, metadata, schemas and selected regressions; they do not replace live testing on each GNOME Shell release.
+Media support depends on the player's MPRIS implementation. Individual controls are enabled only when the player reports that the corresponding operation is supported. CPU and memory data come from Linux `/proc`; CPU temperature is optional and is shown only when a thermal zone identifies itself as a CPU/package sensor. Battery data depends on UPower. Static CI checks validate syntax, metadata, schemas and selected regressions; they do not replace live testing on each GNOME Shell release. Nested media controls stop the parent panel button from opening an empty menu.
