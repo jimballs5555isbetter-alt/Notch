@@ -2,7 +2,7 @@
   "uuid": "notch@jimballs5555isbetter-alt",
   "name": "Notch",
   "description": "A Dynamic Island-style GNOME panel hub with media controls, system metrics, animated companions, aquarium mode, and Multi Monitor Bar indicator-transfer compatibility.",
-  "version": 9,
+  "version": 10,
   "shell-version": [
     "45",
     "46",
