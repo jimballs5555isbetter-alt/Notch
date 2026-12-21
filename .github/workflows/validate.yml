@@ -62,6 +62,7 @@ jobs:
               source = pet.read_text()
               assert 'width="64" height="64" viewBox="0 0 64 64"' in source, f"Invalid pet canvas: {pet}"
               assert "shape-rendering=\"crispEdges\"" in source, f"Pet is not pixel crisp: {pet}"
-          assert '<default>true</default>' in next(k for k in ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml").findall(".//key") if k.attrib["name"] == "show-pet").find("default").text if False else True
+          show_pet_key = next(k for k in ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml").findall(".//key") if k.attrib["name"] == "show-pet")
+          assert show_pet_key.find("default").text.strip() == "true", "Idle pet should be enabled by default"
           PY
           glib-compile-schemas --strict schemas/
