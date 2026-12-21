@@ -24,6 +24,10 @@ export default class NotchExtension extends Extension {
         this._large = false;
         this._minimized = false;
         this._mediaAvailable = false;
+        this._mprisProxies = new Map();
+        this._sessionBus = null;
+        this._systemBus = null;
+        this._upowerProxy = null;
         this._buildUI();
         this._syncColorScheme();
         this._settingsChangedId = this._settings.connect('changed', () => this._syncSettings());
@@ -41,18 +45,6 @@ export default class NotchExtension extends Extension {
         });
         this._monitorTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
             this._updateMonitor();
-            return GLib.SOURCE_CONTINUE;
-        });
-        this._petTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1400, () => {
-            if (this._pet && this._pet.visible) {
-                const targetY = this._petUp ? 0 : -4;
-                this._petUp = !this._petUp;
-                this._pet.ease({
-                    translation_y: targetY,
-                    duration: 650,
-                    mode: Clutter.AnimationMode.EASE_IN_OUT,
-                });
-            }
             return GLib.SOURCE_CONTINUE;
         });
         this._syncSettings();
@@ -192,7 +184,7 @@ export default class NotchExtension extends Extension {
     _onRelease(event) {
         if (this._pressY === undefined)
             return Clutter.EVENT_PROPAGATE;
-        const [x, y] = event.get_coords();
+        const y = event.get_coords()[1];
         const deltaY = y - this._pressY;
         const wasDragged = this._dragged;
         delete this._pressY;
@@ -269,6 +261,7 @@ export default class NotchExtension extends Extension {
         this._batteryBox.visible = showBattery;
         this._monitorEnabled = showMonitor;
         this._pet.visible = showPet;
+        this._syncPetAnimation(showPet);
         const pet = this._settings.get_string('pet-type');
         this._pet.text = PETS[pet] ?? PETS.cat;
         this._petCaption.text = `Your ${pet} companion`;
@@ -280,6 +273,27 @@ export default class NotchExtension extends Extension {
         this._updateMonitor();
         this._applyPanelState();
         this._syncColorScheme();
+    }
+
+    _syncPetAnimation(enabled) {
+        if (enabled && !this._petTimer) {
+            this._petTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1400, () => {
+                if (this._pet?.visible) {
+                    const targetY = this._petUp ? 0 : -4;
+                    this._petUp = !this._petUp;
+                    this._pet.ease({
+                        translation_y: targetY,
+                        duration: 650,
+                        mode: Clutter.AnimationMode.EASE_IN_OUT,
+                    });
+                }
+                return GLib.SOURCE_CONTINUE;
+            });
+        } else if (!enabled && this._petTimer) {
+            GLib.Source.remove(this._petTimer);
+            this._petTimer = null;
+            this._pet.translation_y = 0;
+        }
     }
 
     _updateClock() {
@@ -344,10 +358,11 @@ export default class NotchExtension extends Extension {
 
     _getPlayer() {
         try {
-            const bus = Gio.bus_get_sync(Gio.BusType.SESSION, null);
-            const result = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
+            if (!this._sessionBus)
+                this._sessionBus = Gio.bus_get_sync(Gio.BusType.SESSION, null);
+            const result = this._sessionBus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
                 'org.freedesktop.DBus', 'ListNames', null, new GLib.VariantType('(as)'),
-                Gio.DBusCallFlags.NONE, 1000, null);
+                Gio.DBusCallFlags.NONE, 300, null);
             const names = result.deep_unpack()[0].filter(name => name.startsWith('org.mpris.MediaPlayer2.'));
             const ordered = [
                 ...names.filter(name => name.toLowerCase().includes('spotify')),
@@ -355,11 +370,22 @@ export default class NotchExtension extends Extension {
                 ...names.filter(name => !name.toLowerCase().includes('spotify') &&
                     !name.toLowerCase().includes('firefox')),
             ];
+            const activeNames = new Set(ordered);
+            for (const name of this._mprisProxies.keys()) {
+                if (!activeNames.has(name))
+                    this._mprisProxies.delete(name);
+            }
             const players = ordered.map(name => {
                 try {
-                    return Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.NONE, null,
-                        name, PLAYER_PATH, PLAYER_IFACE, null);
+                    let player = this._mprisProxies.get(name);
+                    if (!player) {
+                        player = Gio.DBusProxy.new_sync(this._sessionBus, Gio.DBusProxyFlags.NONE, null,
+                            name, PLAYER_PATH, PLAYER_IFACE, null);
+                        this._mprisProxies.set(name, player);
+                    }
+                    return player;
                 } catch (error) {
+                    this._mprisProxies.delete(name);
                     return null;
                 }
             }).filter(Boolean);
@@ -465,9 +491,12 @@ export default class NotchExtension extends Extension {
         if (!this._batteryBox)
             return GLib.SOURCE_REMOVE;
         try {
-            const bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, null);
-            const proxy = Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.NONE, null,
-                'org.freedesktop.UPower', UPOWER_PATH, UPOWER_IFACE, null);
+            if (!this._upowerProxy) {
+                this._systemBus = Gio.bus_get_sync(Gio.BusType.SYSTEM, null);
+                this._upowerProxy = Gio.DBusProxy.new_sync(this._systemBus, Gio.DBusProxyFlags.NONE, null,
+                    'org.freedesktop.UPower', UPOWER_PATH, UPOWER_IFACE, null);
+            }
+            const proxy = this._upowerProxy;
             const present = proxy.get_cached_property('IsPresent')?.unpack() ?? false;
             if (!present) {
                 this._batteryLabel.text = 'No battery';
@@ -524,6 +553,10 @@ export default class NotchExtension extends Extension {
         this._root = null;
         this._mediaControlsRow = null;
         this._player = null;
+        this._mprisProxies?.clear();
+        this._sessionBus = null;
+        this._systemBus = null;
+        this._upowerProxy = null;
         this._settings = null;
         this._interfaceSettings = null;
     }
