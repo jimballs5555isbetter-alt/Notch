@@ -47,6 +47,10 @@ jobs:
           assert referenced <= keys, f"Settings missing from schema: {referenced - keys}"
 
           assert "toggle_style_class_name" not in extension, "Unsupported St.Widget style API"
+          assert "Main.panel._centerBox" not in extension, "Do not depend on GNOME private panel fields"
+          assert "import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';" in extension
+          assert "new PanelMenu.Button(0.5, this.metadata.name, true)" in extension
+          assert "Main.panel.addToStatusArea(this.uuid, this._panelButton, 0, 'center');" in extension
           assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized" in extension
           assert "this._setStyleClass" in extension
           PY
