@@ -4,6 +4,7 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 const PLAYER_PATH = '/org/mpris/MediaPlayer2';
 const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
@@ -154,7 +155,9 @@ export default class NotchExtension extends Extension {
         this._rootPressId = this._root.connect('button-press-event', (_actor, event) => this._onPress(event));
         this._rootMotionId = this._root.connect('motion-event', (_actor, event) => this._onMotion(event));
         this._rootReleaseId = this._root.connect('button-release-event', (_actor, event) => this._onRelease(event));
-        Main.panel._centerBox.insert_child_at_index(this._root, 0);
+        this._panelButton = new PanelMenu.Button(0.5, this.metadata.name, true);
+        this._panelButton.add_child(this._root);
+        Main.panel.addToStatusArea(this.uuid, this._panelButton, 0, 'center');
         this._stylesheet = this.getStylesheet();
         if (this._stylesheet)
             Main.themeManager.loadStylesheet(this._stylesheet);
@@ -509,7 +512,10 @@ export default class NotchExtension extends Extension {
             Main.themeManager.unloadStylesheet(this._stylesheet);
             this._stylesheet = null;
         }
-        if (this._root) {
+        if (this._panelButton) {
+            this._panelButton.destroy();
+            this._panelButton = null;
+        } else if (this._root) {
             const parent = this._root.get_parent();
             if (parent)
                 parent.remove_child(this._root);
