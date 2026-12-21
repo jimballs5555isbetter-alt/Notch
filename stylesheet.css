@@ -72,6 +72,14 @@
     padding-bottom: 4px;
 }
 
+.notch-compact-clock {
+    color: rgba(255, 255, 255, 0.96);
+    font-size: 0.78em;
+    font-weight: 650;
+    font-feature-settings: "tnum";
+    padding: 0 3px;
+}
+
 .notch-clock-label {
     color: rgba(255, 255, 255, 0.97);
     font-weight: 700;
