@@ -25,6 +25,11 @@ export default class NotchExtension extends Extension {
         this._minimized = false;
         this._mediaAvailable = false;
         this._mediaPlaying = false;
+        this._mediaPositionUs = 0;
+        this._mediaDurationUs = 0;
+        this._mediaPositionAt = 0;
+        this._mediaTrackKey = '';
+        this._mediaStatus = 'Stopped';
         this._showPet = true;
         this._showMedia = true;
         this._mprisProxies = new Map();
@@ -233,8 +238,8 @@ export default class NotchExtension extends Extension {
     _applyPanelState() {
         this._mainContent.visible = !this._minimized;
         this._restoreButton.visible = this._minimized;
-        this._mediaBox.visible = this._showMedia && this._mediaPlaying && !this._minimized;
-        this._pet.visible = this._showPet && !this._mediaPlaying && !this._minimized;
+        this._mediaBox.visible = this._showMedia && this._mediaAvailable && !this._minimized;
+        this._pet.visible = this._showPet && !this._mediaAvailable && !this._minimized;
         this._petCaption.visible = this._showPet && !this._mediaPlaying && this._expanded && !this._minimized;
         this._expandedPanel.visible = this._expanded && !this._minimized;
         this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized;
@@ -360,16 +365,46 @@ export default class NotchExtension extends Extension {
             const available = values.MemAvailable || 0;
             const used = totalRam - available;
             const ramPercent = totalRam ? Math.round(used / totalRam * 100) : 0;
-            const tempRaw = this._readText('/sys/class/thermal/thermal_zone0/temp');
-            const temp = tempRaw ? Math.round(Number.parseInt(tempRaw, 10) / 1000) : null;
+            const temp = this._readCpuTemperature();
+            const usedGiB = used / 1024 / 1024;
+            const totalGiB = totalRam / 1024 / 1024;
             const cpuText = cpu === null ? '—' : `${cpu}%`;
-            const ramText = totalRam ? `${ramPercent}%` : '—';
-            const tempText = temp !== null && Number.isFinite(temp) ? `${temp}°C` : '—';
-            this._expandedStats.text = `CPU ${cpuText}     RAM ${ramText}     TEMP ${tempText}`;
+            const ramText = totalRam ? `${ramPercent}% (${usedGiB.toFixed(1)}/${totalGiB.toFixed(1)} GB)` : '—';
+            const tempText = temp !== null ? `${temp}°C` : '—';
+            this._expandedStats.text = `CPU ${cpuText}     RAM ${ramText}     CPU TEMP ${tempText}`;
         } catch (error) {
             this._expandedStats.text = 'System monitor unavailable';
         }
         return GLib.SOURCE_CONTINUE;
+    }
+
+    _readCpuTemperature() {
+        // Thermal zone 0 is not guaranteed to be the CPU on every laptop.
+        try {
+            const root = Gio.File.new_for_path('/sys/class/thermal');
+            const enumerator = root.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
+            let best = null;
+            let info;
+            while ((info = enumerator.next_file(null)) !== null) {
+                const name = info.get_name();
+                if (!/^thermal_zone\\d+$/.test(name))
+                    continue;
+                const base = `/sys/class/thermal/${name}`;
+                const type = (this._readText(`${base}/type`) ?? '').trim().toLowerCase();
+                if (!/(cpu|package|x86_pkg|soc|tctl|tdie)/.test(type))
+                    continue;
+                const raw = Number.parseInt(this._readText(`${base}/temp`) ?? '', 10);
+                if (Number.isFinite(raw) && raw > 0) {
+                    best = Math.round(raw / 1000);
+                    if (/package|x86_pkg|tctl|tdie/.test(type))
+                        break;
+                }
+            }
+            enumerator.close(null);
+            return best;
+        } catch (error) {
+            return null;
+        }
     }
 
     _getPlayer() {
@@ -444,16 +479,29 @@ export default class NotchExtension extends Extension {
             this._trackLabel.text = title;
             this._expandedTrack.text = title;
             this._expandedArtist.text = artist || 'Unknown artist';
-            const status = this._player.get_cached_property('PlaybackStatus')?.unpack();
+            const status = this._player.get_cached_property('PlaybackStatus')?.unpack() ?? 'Stopped';
             const playing = status === 'Playing';
             this._mediaPlaying = playing;
+            const duration = Number(metadata['mpris:length']?.unpack?.() ?? metadata['mpris:length'] ?? 0);
+            const trackKey = [metadata['mpris:trackid']?.unpack?.() ?? metadata['mpris:trackid'] ?? '', title, artist, duration].join('|');
+            const cachedPosition = Number(this._player.get_cached_property('Position')?.unpack() ?? 0);
+            const now = GLib.get_monotonic_time();
+            if (trackKey !== this._mediaTrackKey || status !== this._mediaStatus) {
+                this._mediaPositionUs = Math.max(0, cachedPosition);
+                this._mediaPositionAt = now;
+                this._mediaTrackKey = trackKey;
+                this._mediaStatus = status;
+            } else if (!playing) {
+                this._mediaPositionUs = Math.max(0, cachedPosition);
+                this._mediaPositionAt = now;
+            }
+            this._mediaDurationUs = Number.isFinite(duration) ? Math.max(0, duration) : 0;
             this._playButton.child.icon_name = playing
                 ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
             this._mediaIcon.icon_name = playing ? 'audio-volume-high-symbolic' : 'audio-x-generic-symbolic';
-            const position = this._player.get_cached_property('Position')?.unpack() ?? 0;
-            const length = metadata['mpris:length']?.unpack?.() ?? metadata['mpris:length'] ?? 0;
-            this._progressLabel.text = `${this._formatTime(position)} / ${this._formatTime(length)}`;
-            this._setMediaControlsSensitive(true);
+            const position = this._mediaPositionUs + (playing ? Math.max(0, now - this._mediaPositionAt) : 0);
+            this._progressLabel.text = `${this._formatTime(position)} / ${this._formatTime(this._mediaDurationUs)}`;
+            this._setMediaControlCapabilities();
             this._applyPanelState();
         } catch (error) {
             this._mediaAvailable = false;
@@ -473,12 +521,15 @@ export default class NotchExtension extends Extension {
         return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     }
 
-    _setMediaControlsSensitive(sensitive) {
-        for (const button of [this._rewindButton, this._previousButton, this._playButton,
-            this._nextButton, this._forwardButton]) {
-            button.reactive = sensitive;
-            button.opacity = sensitive ? 255 : 120;
-        }
+    _setMediaControlCapabilities() {
+        const can = name => this._player?.get_cached_property(name)?.unpack() ?? false;
+        const capabilities = [can('CanSeek'), can('CanGoPrevious'), can('CanPause') || can('CanPlay'), can('CanGoNext'), can('CanSeek')];
+        const buttons = [this._rewindButton, this._previousButton, this._playButton, this._nextButton, this._forwardButton];
+        buttons.forEach((button, index) => {
+            button.reactive = this._mediaAvailable && capabilities[index];
+            button.can_focus = button.reactive;
+            button.opacity = button.reactive ? 255 : 95;
+        });
     }
 
     _control(method) {
@@ -528,8 +579,8 @@ export default class NotchExtension extends Extension {
             const state = proxy.get_cached_property('State')?.unpack() ?? 0;
             const charging = state === 1;
             const full = state === 4;
-            const level = percentage >= 90 ? '100' : percentage >= 65 ? '080' :
-                percentage >= 40 ? '060' : percentage >= 20 ? '040' : '020';
+            const level = percentage >= 90 ? '100' : percentage >= 65 ? '80' :
+                percentage >= 40 ? '60' : percentage >= 20 ? '40' : '20';
             this._batteryIcon.icon_name = charging ? 'battery-good-charging-symbolic' :
                 full ? 'battery-full-charged-symbolic' : `battery-level-${level}-symbolic`;
             this._batteryLabel.text = `${percentage}%${charging ? ' +' : ''}`;
