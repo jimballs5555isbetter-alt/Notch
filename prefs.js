@@ -22,7 +22,7 @@ export default class NotchPreferences extends ExtensionPreferences {
 
         const appearance = new Adw.PreferencesGroup({
             title: 'Appearance',
-            description: 'Notch follows your GNOME light or dark appearance automatically. Red remains the accent colour.',
+            description: 'A pure-black island with subtle borders and restrained red accents.',
         });
         appearance.add(new Adw.ActionRow({
             title: 'Adaptive glass',
