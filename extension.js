@@ -10,7 +10,7 @@ const PLAYER_PATH = '/org/mpris/MediaPlayer2';
 const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
 const UPOWER_PATH = '/org/freedesktop/UPower/devices/DisplayDevice';
 const UPOWER_IFACE = 'org.freedesktop.UPower.Device';
-const PETS = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck', 'slime', 'owl', 'axolotl', 'dragon'];
+const PETS = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck', 'slime', 'owl', 'axolotl', 'dragon', 'fish'];
 
 export default class NotchExtension extends Extension {
     enable() {
@@ -119,9 +119,19 @@ export default class NotchExtension extends Extension {
         this._batteryBox.add_child(this._batteryIcon);
         this._batteryBox.add_child(this._batteryLabel);
 
-        this._pet = new St.Icon({ style_class: 'notch-pet', icon_size: 32, y_align: Clutter.ActorAlign.CENTER });
+        this._pet = new St.Icon({ style_class: 'notch-pet', icon_size: 36, y_align: Clutter.ActorAlign.CENTER });
         this._setPetArtwork('cat');
         this._mainContent.add_child(this._pet);
+        this._aquarium = new St.BoxLayout({ style_class: 'notch-aquarium', orientation: Clutter.Orientation.HORIZONTAL, y_align: Clutter.ActorAlign.CENTER, visible: false });
+        this._aquariumFish = new St.Icon({ style_class: 'notch-aquarium-fish', icon_size: 34 });
+        const bubbles = new St.BoxLayout({ style_class: 'notch-aquarium-bubbles', orientation: Clutter.Orientation.VERTICAL });
+        this._bubbleOne = new St.Label({ style_class: 'notch-aquarium-bubble', text: '·' });
+        this._bubbleTwo = new St.Label({ style_class: 'notch-aquarium-bubble small', text: '·' });
+        bubbles.add_child(this._bubbleOne);
+        bubbles.add_child(this._bubbleTwo);
+        this._aquarium.add_child(this._aquariumFish);
+        this._aquarium.add_child(bubbles);
+        this._mainContent.add_child(this._aquarium);
         this._mainRow.add_child(this._mainContent);
 
         this._restoreButton = new St.Button({
@@ -243,8 +253,10 @@ export default class NotchExtension extends Extension {
         this._mainContent.visible = !this._minimized;
         this._restoreButton.visible = this._minimized;
         this._mediaBox.visible = this._showMedia && this._mediaAvailable && !this._minimized;
-        this._pet.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized;
-        this._petCaption.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && this._expanded && !this._minimized;
+        const companionVisible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized;
+        this._pet.visible = companionVisible && !this._aquariumMode;
+        this._aquarium.visible = companionVisible && this._aquariumMode;
+        this._petCaption.visible = companionVisible && this._expanded;
         this._expandedPanel.visible = this._expanded && !this._minimized;
         this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized;
         this._setStyleClass(this._root, 'notch-expanded', this._expanded && !this._minimized);
@@ -282,10 +294,14 @@ export default class NotchExtension extends Extension {
         this._monitorEnabled = showMonitor;
         this._showPet = showPet;
         this._showMedia = showMedia;
+        this._aquariumMode = this._settings.get_boolean('aquarium-mode');
         this._syncPetAnimation(showPet);
         const pet = this._settings.get_string('pet-type');
         this._setPetArtwork(pet);
-        this._petCaption.text = `Your ${pet} companion`;
+        const fishFile = Gio.File.new_for_path(`${this.path}/pets/fish.svg`);
+        this._aquariumFish.gicon = new Gio.FileIcon({ file: fishFile });
+        this._aquarium.accessible_name = 'Aquarium with a swimming fish';
+        this._petCaption.text = this._aquariumMode ? 'A little aquarium' : `Your ${pet} companion`;
         this._petCaption.visible = showPet;
         this._expandedStats.visible = showMonitor;
         this._setStyleClass(this._root, 'notch-compact', this._settings.get_boolean('compact-mode'));
@@ -307,13 +323,16 @@ export default class NotchExtension extends Extension {
         if (enabled && !this._petTimer) {
             this._petTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1400, () => {
                 if (this._pet?.visible) {
-                    const targetY = this._petUp ? 0 : -4;
+                    const targetY = this._petUp ? 0 : -3;
                     this._petUp = !this._petUp;
-                    this._pet.ease({
-                        translation_y: targetY,
-                        duration: 650,
-                        mode: Clutter.AnimationMode.EASE_IN_OUT,
-                    });
+                    this._pet.ease({ translation_y: targetY, duration: 700, mode: Clutter.AnimationMode.EASE_IN_OUT });
+                }
+                if (this._aquarium?.visible) {
+                    const direction = this._fishDirection ? -1 : 1;
+                    this._fishDirection = !this._fishDirection;
+                    this._aquariumFish.ease({ translation_x: direction * 13, duration: 1800, mode: Clutter.AnimationMode.EASE_IN_OUT });
+                    this._bubbleOne.ease({ translation_y: -5, duration: 900, mode: Clutter.AnimationMode.EASE_OUT });
+                    this._bubbleTwo.ease({ translation_y: -8, duration: 1200, mode: Clutter.AnimationMode.EASE_OUT });
                 }
                 return GLib.SOURCE_CONTINUE;
             });
@@ -321,6 +340,7 @@ export default class NotchExtension extends Extension {
             GLib.Source.remove(this._petTimer);
             this._petTimer = null;
             this._pet.translation_y = 0;
+            this._aquariumFish.translation_x = 0;
         }
     }
 
