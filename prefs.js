@@ -20,6 +20,16 @@ export default class NotchPreferences extends ExtensionPreferences {
         this._addSwitch(display, settings, 'show-pet', 'Desktop pet', 'Put a tiny animated companion in the notch.');
         page.add(display);
 
+        const appearance = new Adw.PreferencesGroup({
+            title: 'Appearance',
+            description: 'Notch follows your GNOME light or dark appearance automatically. Red remains the accent colour.',
+        });
+        appearance.add(new Adw.ActionRow({
+            title: 'Adaptive glass',
+            subtitle: 'Light or dark surface, matching text contrast, and a restrained red accent.',
+        }));
+        page.add(appearance);
+
         const clock = new Adw.PreferencesGroup({ title: 'Clock' });
         this._addSwitch(clock, settings, 'use-12-hour', '12-hour clock', 'Use AM/PM instead of 24-hour time.');
         this._addSwitch(clock, settings, 'show-seconds', 'Show seconds', 'Display seconds in the clock.');
