@@ -42,9 +42,8 @@ jobs:
           extension = Path("extension.js").read_text()
           prefs = Path("prefs.js").read_text()
 
-          referenced = set(re.findall(r"(?:get_boolean|get_string)\('([^']+)'\)", extension))
-          referenced |= set(re.findall(r"settings\.bind\('([^']+)'", prefs))
-          referenced |= set(re.findall(r"settings\.set_string\('([^']+)'", prefs))
+          referenced = set(re.findall(r"this\._settings\.(?:get_boolean|get_string)\('([^']+)'\)", extension))
+          referenced |= set(re.findall(r"settings\.(?:get_boolean|get_string|set_string)\('([^']+)'", prefs))
           assert referenced <= keys, f"Settings missing from schema: {referenced - keys}"
 
           assert "toggle_style_class_name" not in extension, "Unsupported St.Widget style API"
