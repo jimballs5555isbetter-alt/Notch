@@ -388,6 +388,7 @@ export default class NotchExtension extends Extension {
         }
         try {
             this._mediaAvailable = true;
+            this._applyPanelState();
             this._mediaIcon.visible = true;
             this._trackLabel.visible = true;
             const metadata = this._player.get_cached_property('Metadata')?.deep_unpack() ?? {};
