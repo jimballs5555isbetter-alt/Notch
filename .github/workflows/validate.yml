@@ -1,0 +1,38 @@
+name: Validate Notch
+
+on:
+  push:
+    branches: [main, v4-isle-hybrid]
+  pull_request:
+    branches: [main]
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript module syntax
+        run: |
+          node --check --input-type=module < extension.js
+          node --check --input-type=module < prefs.js
+      - name: Check shell scripts
+        run: |
+          bash -n install.sh
+          bash -n uninstall.sh
+      - name: Validate metadata and compile GSettings schema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglib2.0-bin
+          python3 - <<'PY'
+          import json
+          import xml.etree.ElementTree as ET
+          with open("metadata.json", encoding="utf-8") as f:
+              metadata = json.load(f)
+          assert metadata["uuid"] == "notch@jimballs5555isbetter-alt"
+          assert metadata["version"] == 4
+          ET.parse("schemas/org.gnome.shell.extensions.notch.gschema.xml")
+          PY
+          glib-compile-schemas --strict schemas/
