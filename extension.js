@@ -239,8 +239,8 @@ export default class NotchExtension extends Extension {
         this._mainContent.visible = !this._minimized;
         this._restoreButton.visible = this._minimized;
         this._mediaBox.visible = this._showMedia && this._mediaAvailable && !this._minimized;
-        this._pet.visible = this._showPet && !this._mediaAvailable && !this._minimized;
-        this._petCaption.visible = this._showPet && !this._mediaPlaying && this._expanded && !this._minimized;
+        this._pet.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized;
+        this._petCaption.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && this._expanded && !this._minimized;
         this._expandedPanel.visible = this._expanded && !this._minimized;
         this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized;
         this._setStyleClass(this._root, 'notch-expanded', this._expanded && !this._minimized);
@@ -271,6 +271,9 @@ export default class NotchExtension extends Extension {
         this._clockLabel.visible = showClock;
         this._dateLabel.visible = showDate;
         this._mediaControlsEnabled = showMedia;
+        this._expandedTrack.visible = showMedia;
+        this._expandedArtist.visible = showMedia;
+        this._progressLabel.visible = showMedia;
         this._batteryBox.visible = showBattery;
         this._monitorEnabled = showMonitor;
         this._showPet = showPet;
@@ -556,7 +559,7 @@ export default class NotchExtension extends Extension {
     }
 
     _seek(seconds) {
-        if (!this._player)
+        if (!this._player || !(this._player.get_cached_property('CanSeek')?.unpack() ?? false))
             return;
         this._player.call('Seek', new GLib.Variant('(x)', [seconds * 1000000]),
             Gio.DBusCallFlags.NONE, 1000, null, (proxy, result) => {
