@@ -104,9 +104,8 @@ export default class NotchExtension extends Extension {
         this._playButton = this._makeButton('media-playback-start-symbolic', 'Play or pause', () => this._control('PlayPause'));
         this._nextButton = this._makeButton('media-skip-forward-symbolic', 'Next track', () => this._control('Next'));
         this._forwardButton = this._makeButton('media-seek-forward-symbolic', 'Seek forward ten seconds', () => this._seek(10));
-        for (const child of [this._mediaIcon, this._trackLabel, this._rewindButton,
-            this._previousButton, this._playButton, this._nextButton, this._forwardButton])
-            this._mediaBox.add_child(child);
+        this._mediaBox.add_child(this._mediaIcon);
+        this._mediaBox.add_child(this._trackLabel);
         this._mainContent.add_child(this._mediaBox);
 
         this._batteryBox = new St.BoxLayout({ style_class: 'notch-battery', orientation: Clutter.Orientation.HORIZONTAL });
@@ -135,8 +134,17 @@ export default class NotchExtension extends Extension {
         this._progressLabel = new St.Label({ style_class: 'notch-progress-label', text: '—:— / —:—', x_align: Clutter.ActorAlign.CENTER });
         this._expandedStats = new St.Label({ style_class: 'notch-stats', text: 'CPU —   RAM —   TEMP —', x_align: Clutter.ActorAlign.CENTER });
         this._petCaption = new St.Label({ style_class: 'notch-pet-caption', text: 'Your desktop companion', x_align: Clutter.ActorAlign.CENTER });
+        this._mediaControlsRow = new St.BoxLayout({
+            style_class: 'notch-media-controls',
+            orientation: Clutter.Orientation.HORIZONTAL,
+            x_align: Clutter.ActorAlign.CENTER,
+        });
+        for (const button of [this._rewindButton, this._previousButton, this._playButton,
+            this._nextButton, this._forwardButton])
+            this._mediaControlsRow.add_child(button);
         this._expandedPanel.add_child(this._expandedTrack);
         this._expandedPanel.add_child(this._expandedArtist);
+        this._expandedPanel.add_child(this._mediaControlsRow);
         this._expandedPanel.add_child(this._progressLabel);
         this._expandedPanel.add_child(this._expandedStats);
         this._expandedPanel.add_child(this._petCaption);
@@ -215,6 +223,7 @@ export default class NotchExtension extends Extension {
         this._mainContent.visible = !this._minimized;
         this._restoreButton.visible = this._minimized;
         this._expandedPanel.visible = this._expanded && !this._minimized;
+        this._mediaControlsRow.visible = this._mediaControlsEnabled && this._expanded && !this._minimized;
         this._root.toggle_style_class_name('notch-expanded', this._expanded && !this._minimized);
         this._root.toggle_style_class_name('notch-large', this._large && !this._minimized);
         this._root.toggle_style_class_name('notch-minimized', this._minimized);
@@ -243,6 +252,7 @@ export default class NotchExtension extends Extension {
         this._clockLabel.visible = showClock;
         this._dateLabel.visible = showDate;
         this._mediaBox.visible = showMedia;
+        this._mediaControlsEnabled = showMedia;
         this._batteryBox.visible = showBattery;
         this._monitorEnabled = showMonitor;
         this._pet.visible = showPet;
@@ -484,6 +494,7 @@ export default class NotchExtension extends Extension {
             this._root.destroy();
         }
         this._root = null;
+        this._mediaControlsRow = null;
         this._player = null;
         this._settings = null;
         this._interfaceSettings = null;
