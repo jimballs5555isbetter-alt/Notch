@@ -455,6 +455,11 @@ export default class NotchExtension extends Extension {
         if (!this._player) {
             this._mediaAvailable = false;
             this._mediaPlaying = false;
+            this._mediaTrackKey = '';
+            this._mediaPositionUs = 0;
+            this._mediaDurationUs = 0;
+            this._mediaPositionAt = 0;
+            this._mediaStatus = 'Stopped';
             this._mediaIcon.visible = false;
             this._trackLabel.visible = false;
             this._applyPanelState();
@@ -464,7 +469,7 @@ export default class NotchExtension extends Extension {
             this._progressLabel.text = '—:— / —:—';
             this._mediaIcon.icon_name = 'audio-x-generic-symbolic';
             this._playButton.child.icon_name = 'media-playback-start-symbolic';
-            this._setMediaControlsSensitive(false);
+            this._setMediaControlCapabilities();
             return GLib.SOURCE_CONTINUE;
         }
         try {
@@ -506,11 +511,16 @@ export default class NotchExtension extends Extension {
         } catch (error) {
             this._mediaAvailable = false;
             this._mediaPlaying = false;
+            this._mediaTrackKey = '';
+            this._mediaPositionUs = 0;
+            this._mediaDurationUs = 0;
+            this._mediaPositionAt = 0;
+            this._mediaStatus = 'Stopped';
             this._mediaIcon.visible = false;
             this._trackLabel.visible = false;
             this._applyPanelState();
             this._trackLabel.text = '';
-            this._setMediaControlsSensitive(false);
+            this._setMediaControlCapabilities();
             this._applyPanelState();
         }
         return GLib.SOURCE_CONTINUE;
