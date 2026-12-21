@@ -1,14 +1,28 @@
+.notch-panel-button {
+    padding: 0;
+    margin: 0;
+    background-color: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+.notch-panel-button:hover,
+.notch-panel-button:active,
+.notch-panel-button:checked {
+    background-color: transparent;
+    box-shadow: none;
+}
+
 .notch-root {
     spacing: 0;
-    padding: 7px 22px 10px 22px;
-    margin-top: -7px;
-    margin-bottom: -9px;
-    min-width: 190px;
-    min-height: 38px;
-    border-radius: 0 0 23px 23px;
+    padding: 15px 20px 10px 20px;
+    margin-top: -13px;
+    margin-bottom: -11px;
+    min-width: 112px;
+    min-height: 35px;
+    border-radius: 24px;
     background-color: #000000;
     border: 1px solid rgba(255, 255, 255, 0.10);
-    border-top-width: 0;
     box-shadow: 0 5px 18px rgba(0, 0, 0, 0.38);
     transition-duration: 220ms;
 }
@@ -17,7 +31,6 @@
 .notch-root.notch-dark {
     background-color: #000000;
     border-color: rgba(255, 255, 255, 0.10);
-    border-top-width: 0;
 }
 
 .notch-main-row,
@@ -26,13 +39,13 @@
 }
 
 .notch-main-content {
-    min-width: 150px;
-    spacing: 12px;
+    min-width: 0;
+    spacing: 10px;
 }
 
 .notch-root.notch-compact {
-    padding: 5px 18px 8px 18px;
-    min-height: 34px;
+    padding: 14px 17px 8px 17px;
+    min-height: 32px;
 }
 
 .notch-clock,
@@ -70,8 +83,8 @@
 
 .notch-track-label {
     color: rgba(255, 255, 255, 0.96);
-    font-size: 0.88em;
-    max-width: 220px;
+    font-size: 0.84em;
+    max-width: 175px;
 }
 
 .notch-media-icon,
@@ -107,15 +120,15 @@
 }
 
 .notch-pet {
-    icon-size: 34px;
-    min-width: 34px;
-    min-height: 34px;
+    icon-size: 32px;
+    min-width: 32px;
+    min-height: 32px;
 }
 
 .notch-expanded-panel {
     spacing: 11px;
     padding: 16px 22px 15px 22px;
-    min-width: 340px;
+    min-width: 320px;
     border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 
@@ -159,17 +172,18 @@
 }
 
 .notch-root.notch-expanded {
-    min-width: 390px;
-    border-radius: 0 0 26px 26px;
+    min-width: 360px;
+    border-radius: 24px;
+    padding-bottom: 12px;
     box-shadow: 0 8px 26px rgba(0, 0, 0, 0.46);
 }
 
 .notch-root.notch-large {
-    min-width: 460px;
+    min-width: 430px;
 }
 
 .notch-root.notch-large .notch-expanded-panel {
-    min-width: 410px;
+    min-width: 390px;
     padding: 20px 26px 19px 26px;
     spacing: 13px;
 }
@@ -179,9 +193,9 @@
 }
 
 .notch-root.notch-minimized {
-    padding: 3px 10px 7px 10px;
+    padding: 12px 10px 7px 10px;
     min-width: 0;
-    border-radius: 0 0 15px 15px;
+    border-radius: 18px;
 }
 
 .notch-root.notch-minimized .notch-main-content {
