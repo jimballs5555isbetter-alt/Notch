@@ -1,18 +1,46 @@
 .notch-root {
-    spacing: 12px;
-    padding: 4px 14px;
+    spacing: 13px;
+    padding: 4px 15px;
     margin-top: 3px;
     margin-bottom: 3px;
-    border-radius: 18px;
-    background-color: rgba(12, 13, 18, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.28);
+    border-radius: 20px;
+    background-color: rgba(10, 11, 16, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 3px 16px rgba(0, 0, 0, 0.32);
 }
-.notch-root.notch-compact { spacing: 7px; padding: 3px 10px; border-radius: 14px; }
-.notch-clock, .notch-media { spacing: 7px; }
-.notch-clock-label { color: rgba(255,255,255,0.96); font-weight: 700; font-size: 0.92em; }
+.notch-root.notch-compact {
+    spacing: 8px;
+    padding: 3px 10px;
+    border-radius: 15px;
+}
+.notch-clock, .notch-media, .notch-battery { spacing: 7px; }
+.notch-clock-label {
+    color: rgba(255,255,255,0.98);
+    font-weight: 700;
+    font-size: 0.92em;
+    font-feature-settings: "tnum";
+}
 .notch-date-label { color: rgba(220,225,238,0.72); font-size: 0.78em; padding-left: 2px; }
-.notch-track-label { color: rgba(245,247,255,0.88); font-size: 0.8em; max-width: 190px; }
-.notch-control { min-width: 22px; min-height: 22px; padding: 2px; border-radius: 50%; }
-.notch-control:hover { background-color: rgba(255,255,255,0.13); }
-.notch-control-icon { icon-size: 12px; color: rgba(255,255,255,0.9); }
+.notch-track-label {
+    color: rgba(245,247,255,0.90);
+    font-size: 0.8em;
+    max-width: 190px;
+}
+.notch-media-icon, .notch-battery-icon {
+    icon-size: 13px;
+    color: rgba(220,225,238,0.78);
+}
+.notch-battery-label {
+    color: rgba(220,225,238,0.82);
+    font-size: 0.78em;
+    font-feature-settings: "tnum";
+}
+.notch-control {
+    min-width: 23px;
+    min-height: 23px;
+    padding: 2px;
+    border-radius: 50%;
+}
+.notch-control:hover { background-color: rgba(255,255,255,0.14); }
+.notch-control:active { background-color: rgba(255,255,255,0.22); }
+.notch-control-icon { icon-size: 12px; color: rgba(255,255,255,0.94); }
