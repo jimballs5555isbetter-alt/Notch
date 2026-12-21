@@ -2,8 +2,16 @@
   "uuid": "notch@jimballs5555isbetter-alt",
   "name": "Notch",
   "description": "A black Dynamic Island-style GNOME top-bar hub with media controls, system metrics, battery status, and pixel pets.",
-  "version": 5,
-  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "version": 6,
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
   "settings-schema": "org.gnome.shell.extensions.notch",
   "url": "https://github.com/jimballs5555isbetter-alt/Notch"
 }
