@@ -390,7 +390,7 @@ export default class NotchExtension extends Extension {
             let info;
             while ((info = enumerator.next_file(null)) !== null) {
                 const name = info.get_name();
-                if (!/^thermal_zone\\d+$/.test(name))
+                if (!/^thermal_zone\d+$/.test(name))
                     continue;
                 const base = `/sys/class/thermal/${name}`;
                 const type = (this._readText(`${base}/type`) ?? '').trim().toLowerCase();
