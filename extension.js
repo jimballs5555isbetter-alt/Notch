@@ -37,6 +37,18 @@ export default class NotchExtension extends Extension {
             this._updateMonitor();
             return GLib.SOURCE_CONTINUE;
         });
+        this._petTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1400, () => {
+            if (this._pet && this._pet.visible) {
+                const targetY = this._petUp ? 0 : -4;
+                this._petUp = !this._petUp;
+                this._pet.ease({
+                    translation_y: targetY,
+                    duration: 650,
+                    mode: Clutter.AnimationMode.EASE_IN_OUT,
+                });
+            }
+            return GLib.SOURCE_CONTINUE;
+        });
         this._syncSettings();
         this._updateClock();
         this._updateMedia();
@@ -121,6 +133,12 @@ export default class NotchExtension extends Extension {
     _onPress(event) {
         if (event.get_button() !== 1)
             return Clutter.EVENT_PROPAGATE;
+        let source = event.get_source();
+        while (source && source !== this._root) {
+            if (source instanceof St.Button)
+                return Clutter.EVENT_PROPAGATE;
+            source = source.get_parent();
+        }
         const [, x, y] = event.get_coords();
         this._pressY = y;
         this._pressX = x;
@@ -210,6 +228,8 @@ export default class NotchExtension extends Extension {
         const pet = this._settings.get_string('pet-type');
         this._pet.text = PETS[pet] ?? PETS.cat;
         this._petCaption.text = `Your ${pet} companion`;
+        this._petCaption.visible = showPet;
+        this._expandedStats.visible = showMonitor;
         this._root.toggle_style_class_name('notch-compact', this._settings.get_boolean('compact-mode'));
         this._updateClock();
         this._updateBattery();
@@ -413,7 +433,7 @@ export default class NotchExtension extends Extension {
     }
 
     disable() {
-        for (const timer of [this._clockTimer, this._mediaTimer, this._batteryTimer, this._monitorTimer]) {
+        for (const timer of [this._clockTimer, this._mediaTimer, this._batteryTimer, this._monitorTimer, this._petTimer]) {
             if (timer)
                 GLib.Source.remove(timer);
         }
