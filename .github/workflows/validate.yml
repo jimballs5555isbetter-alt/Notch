@@ -63,6 +63,9 @@ jobs:
           assert "Main.panel.addToStatusArea(this.uuid, this._panelButton, 0, 'center');" in extension
           assert "this._mediaControlsRow.visible = this._mediaControlsEnabled && this._mediaAvailable && this._expanded && !this._minimized" in extension
           assert "this._setStyleClass" in extension
+          assert "this._progressTimer" in extension, "Media progress should refresh independently of MPRIS polling"
+          assert "_updateMediaProgress()" in extension, "Media elapsed time should update every second"
+          assert "return Clutter.EVENT_STOP;" in extension, "Nested media buttons must not open the parent menu"
           assert "this._mediaBox.visible = this._showMedia && this._mediaAvailable && !this._minimized" in extension
           assert "this._pet.visible = this._showPet && (!this._mediaAvailable || !this._showMedia) && !this._minimized" in extension
           assert "this._setPetArtwork" in extension
