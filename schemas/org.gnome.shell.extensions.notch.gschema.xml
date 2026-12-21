@@ -4,6 +4,9 @@
     <key name="show-clock" type="b"><default>true</default><summary>Show clock</summary></key>
     <key name="show-date" type="b"><default>true</default><summary>Show date</summary></key>
     <key name="show-media" type="b"><default>true</default><summary>Show media controls</summary></key>
+    <key name="show-battery" type="b"><default>true</default><summary>Show battery percentage</summary></key>
+    <key name="show-seconds" type="b"><default>false</default><summary>Show seconds</summary></key>
+    <key name="use-12-hour" type="b"><default>false</default><summary>Use 12-hour clock</summary></key>
     <key name="compact-mode" type="b"><default>false</default><summary>Compact mode</summary></key>
   </schema>
 </schemalist>
