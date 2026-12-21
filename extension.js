@@ -9,17 +9,23 @@ const PLAYER_PATH = '/org/mpris/MediaPlayer2';
 const PLAYER_IFACE = 'org.mpris.MediaPlayer2.Player';
 const UPOWER_PATH = '/org/freedesktop/UPower/devices/DisplayDevice';
 const UPOWER_IFACE = 'org.freedesktop.UPower.Device';
+const PETS = { cat: '🐈', fox: '🦊', frog: '🐸', bunny: '🐇', penguin: '🐧', duck: '🦆' };
 
 export default class NotchExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
+        this._lastCpu = null;
+        this._lastClick = 0;
+        this._expanded = false;
+        this._large = false;
+        this._minimized = false;
         this._buildUI();
         this._settingsChangedId = this._settings.connect('changed', () => this._syncSettings());
         this._clockTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             this._updateClock();
             return GLib.SOURCE_CONTINUE;
         });
-        this._mediaTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 3, () => {
+        this._mediaTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
             this._updateMedia();
             return GLib.SOURCE_CONTINUE;
         });
@@ -27,55 +33,152 @@ export default class NotchExtension extends Extension {
             this._updateBattery();
             return GLib.SOURCE_CONTINUE;
         });
+        this._monitorTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
+            this._updateMonitor();
+            return GLib.SOURCE_CONTINUE;
+        });
         this._syncSettings();
         this._updateClock();
         this._updateMedia();
         this._updateBattery();
+        this._updateMonitor();
     }
 
     _buildUI() {
         this._root = new St.BoxLayout({
             style_class: 'notch-root',
-            vertical: false,
+            vertical: true,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
+            reactive: true,
+            track_hover: true,
         });
+        this._mainRow = new St.BoxLayout({ style_class: 'notch-main-row', vertical: false });
+        this._mainContent = new St.BoxLayout({ style_class: 'notch-main-content', vertical: false });
 
         this._clockBox = new St.BoxLayout({ style_class: 'notch-clock', vertical: false });
         this._clockLabel = new St.Label({ style_class: 'notch-clock-label', y_align: Clutter.ActorAlign.CENTER });
         this._dateLabel = new St.Label({ style_class: 'notch-date-label', y_align: Clutter.ActorAlign.CENTER });
         this._clockBox.add_child(this._clockLabel);
         this._clockBox.add_child(this._dateLabel);
-        this._root.add_child(this._clockBox);
+        this._mainContent.add_child(this._clockBox);
 
         this._mediaBox = new St.BoxLayout({ style_class: 'notch-media', vertical: false });
         this._mediaIcon = new St.Icon({ icon_name: 'audio-x-generic-symbolic', style_class: 'notch-media-icon' });
-        this._trackLabel = new St.Label({
-            style_class: 'notch-track-label',
-            text: 'No media playing',
-            y_align: Clutter.ActorAlign.CENTER,
-        });
+        this._trackLabel = new St.Label({ style_class: 'notch-track-label', text: 'No media playing', y_align: Clutter.ActorAlign.CENTER });
+        this._rewindButton = this._makeButton('media-seek-backward-symbolic', 'Seek back ten seconds', () => this._seek(-10));
         this._previousButton = this._makeButton('media-skip-backward-symbolic', 'Previous track', () => this._control('Previous'));
         this._playButton = this._makeButton('media-playback-start-symbolic', 'Play or pause', () => this._control('PlayPause'));
         this._nextButton = this._makeButton('media-skip-forward-symbolic', 'Next track', () => this._control('Next'));
-        this._mediaBox.add_child(this._mediaIcon);
-        this._mediaBox.add_child(this._trackLabel);
-        this._mediaBox.add_child(this._previousButton);
-        this._mediaBox.add_child(this._playButton);
-        this._mediaBox.add_child(this._nextButton);
-        this._root.add_child(this._mediaBox);
+        this._forwardButton = this._makeButton('media-seek-forward-symbolic', 'Seek forward ten seconds', () => this._seek(10));
+        for (const child of [this._mediaIcon, this._trackLabel, this._rewindButton,
+            this._previousButton, this._playButton, this._nextButton, this._forwardButton])
+            this._mediaBox.add_child(child);
+        this._mainContent.add_child(this._mediaBox);
 
         this._batteryBox = new St.BoxLayout({ style_class: 'notch-battery', vertical: false });
         this._batteryIcon = new St.Icon({ icon_name: 'battery-missing-symbolic', style_class: 'notch-battery-icon' });
         this._batteryLabel = new St.Label({ style_class: 'notch-battery-label', y_align: Clutter.ActorAlign.CENTER });
         this._batteryBox.add_child(this._batteryIcon);
         this._batteryBox.add_child(this._batteryLabel);
-        this._root.add_child(this._batteryBox);
+        this._mainContent.add_child(this._batteryBox);
 
+        this._pet = new St.Label({ style_class: 'notch-pet', text: PETS.cat, y_align: Clutter.ActorAlign.CENTER });
+        this._mainContent.add_child(this._pet);
+        this._mainRow.add_child(this._mainContent);
+
+        this._restoreButton = new St.Button({
+            style_class: 'notch-restore',
+            child: new St.Icon({ icon_name: 'chevron-down-symbolic' }),
+            accessible_name: 'Restore Notch',
+        });
+        this._restoreButton.connect('clicked', () => this._setMinimized(false));
+        this._mainRow.add_child(this._restoreButton);
+        this._root.add_child(this._mainRow);
+
+        this._expandedPanel = new St.BoxLayout({ style_class: 'notch-expanded-panel', vertical: true });
+        this._expandedTrack = new St.Label({ style_class: 'notch-expanded-track', text: 'Nothing playing', x_align: Clutter.ActorAlign.CENTER });
+        this._expandedArtist = new St.Label({ style_class: 'notch-expanded-artist', text: 'Open a media player', x_align: Clutter.ActorAlign.CENTER });
+        this._progressLabel = new St.Label({ style_class: 'notch-progress-label', text: '—:— / —:—', x_align: Clutter.ActorAlign.CENTER });
+        this._expandedStats = new St.Label({ style_class: 'notch-stats', text: 'CPU —   RAM —   TEMP —', x_align: Clutter.ActorAlign.CENTER });
+        this._petCaption = new St.Label({ style_class: 'notch-pet-caption', text: 'Your desktop companion', x_align: Clutter.ActorAlign.CENTER });
+        this._expandedPanel.add_child(this._expandedTrack);
+        this._expandedPanel.add_child(this._expandedArtist);
+        this._expandedPanel.add_child(this._progressLabel);
+        this._expandedPanel.add_child(this._expandedStats);
+        this._expandedPanel.add_child(this._petCaption);
+        this._root.add_child(this._expandedPanel);
+
+        this._rootPressId = this._root.connect('button-press-event', (_actor, event) => this._onPress(event));
+        this._rootMotionId = this._root.connect('motion-event', (_actor, event) => this._onMotion(event));
+        this._rootReleaseId = this._root.connect('button-release-event', (_actor, event) => this._onRelease(event));
         Main.panel._centerBox.insert_child_at_index(this._root, 0);
         this._stylesheet = this.getStylesheet();
         if (this._stylesheet)
             Main.themeManager.loadStylesheet(this._stylesheet);
+    }
+
+    _onPress(event) {
+        if (event.get_button() !== 1)
+            return Clutter.EVENT_PROPAGATE;
+        const [, x, y] = event.get_coords();
+        this._pressY = y;
+        this._pressX = x;
+        this._pressTime = event.get_time();
+        this._dragged = false;
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _onMotion(event) {
+        if (this._pressY === undefined)
+            return Clutter.EVENT_PROPAGATE;
+        const [, x, y] = event.get_coords();
+        if (Math.abs(y - this._pressY) > 10 || Math.abs(x - this._pressX) > 10)
+            this._dragged = true;
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _onRelease(event) {
+        if (this._pressY === undefined)
+            return Clutter.EVENT_PROPAGATE;
+        const [, , y] = event.get_coords();
+        const deltaY = y - this._pressY;
+        const wasDragged = this._dragged;
+        delete this._pressY;
+        delete this._pressX;
+        if (wasDragged && deltaY < -35) {
+            this._setMinimized(true);
+            return Clutter.EVENT_STOP;
+        }
+        if (!wasDragged) {
+            const now = event.get_time();
+            if (now - this._lastClick < 350) {
+                this._large = !this._large;
+                this._expanded = true;
+                this._lastClick = 0;
+            } else {
+                this._expanded = !this._expanded;
+                if (!this._expanded)
+                    this._large = false;
+                this._lastClick = now;
+            }
+            this._applyPanelState();
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _setMinimized(minimized) {
+        this._minimized = minimized;
+        this._applyPanelState();
+    }
+
+    _applyPanelState() {
+        this._mainContent.visible = !this._minimized;
+        this._restoreButton.visible = this._minimized;
+        this._expandedPanel.visible = this._expanded && !this._minimized;
+        this._root.toggle_style_class_name('notch-expanded', this._expanded && !this._minimized);
+        this._root.toggle_style_class_name('notch-large', this._large && !this._minimized);
+        this._root.toggle_style_class_name('notch-minimized', this._minimized);
     }
 
     _makeButton(iconName, accessibleName, callback) {
@@ -95,15 +198,22 @@ export default class NotchExtension extends Extension {
         const showDate = this._settings.get_boolean('show-date');
         const showMedia = this._settings.get_boolean('show-media');
         const showBattery = this._settings.get_boolean('show-battery');
-        const compact = this._settings.get_boolean('compact-mode');
+        const showMonitor = this._settings.get_boolean('show-monitor');
+        const showPet = this._settings.get_boolean('show-pet');
         this._clockBox.visible = showClock || showDate;
         this._clockLabel.visible = showClock;
         this._dateLabel.visible = showDate;
         this._mediaBox.visible = showMedia;
         this._batteryBox.visible = showBattery;
-        this._root.toggle_style_class_name('notch-compact', compact);
+        this._monitorEnabled = showMonitor;
+        this._pet.visible = showPet;
+        const pet = this._settings.get_string('pet-type');
+        this._pet.text = PETS[pet] ?? PETS.cat;
+        this._petCaption.text = `Your ${pet} companion`;
+        this._root.toggle_style_class_name('notch-compact', this._settings.get_boolean('compact-mode'));
         this._updateClock();
         this._updateBattery();
+        this._updateMonitor();
     }
 
     _updateClock() {
@@ -112,38 +222,81 @@ export default class NotchExtension extends Extension {
         const now = GLib.DateTime.new_now_local();
         const use12Hour = this._settings.get_boolean('use-12-hour');
         const showSeconds = this._settings.get_boolean('show-seconds');
-        let clockFormat = use12Hour ? (showSeconds ? '%I:%M:%S %p' : '%I:%M %p')
+        const format = use12Hour ? (showSeconds ? '%I:%M:%S %p' : '%I:%M %p')
             : (showSeconds ? '%H:%M:%S' : '%H:%M');
-        this._clockLabel.text = now.format(clockFormat) ?? '';
+        this._clockLabel.text = now.format(format) ?? '';
         this._dateLabel.text = now.format('%a, %d %b') ?? '';
+        return GLib.SOURCE_CONTINUE;
+    }
+
+    _readText(path) {
+        try {
+            const [, bytes] = GLib.file_get_contents(path);
+            return new TextDecoder().decode(bytes);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    _updateMonitor() {
+        if (!this._monitorEnabled)
+            return GLib.SOURCE_CONTINUE;
+        try {
+            const stat = this._readText('/proc/stat');
+            const mem = this._readText('/proc/meminfo');
+            if (!stat || !mem)
+                throw new Error('System metrics unavailable');
+            const cpuLine = stat.split('\n')[0].trim().split(/\s+/).slice(1).map(Number);
+            const idle = cpuLine[3] + (cpuLine[4] || 0);
+            const total = cpuLine.reduce((sum, value) => sum + value, 0);
+            let cpu = null;
+            if (this._lastCpu) {
+                const totalDelta = total - this._lastCpu.total;
+                const idleDelta = idle - this._lastCpu.idle;
+                cpu = totalDelta > 0 ? Math.round(100 * (1 - idleDelta / totalDelta)) : 0;
+            }
+            this._lastCpu = { total, idle };
+            const values = Object.fromEntries(mem.split('\n').map(line => {
+                const [key, value] = line.split(':');
+                return [key, Number.parseInt(value, 10) || 0];
+            }));
+            const totalRam = values.MemTotal || 0;
+            const available = values.MemAvailable || 0;
+            const used = totalRam - available;
+            const ramPercent = totalRam ? Math.round(used / totalRam * 100) : 0;
+            const tempRaw = this._readText('/sys/class/thermal/thermal_zone0/temp');
+            const temp = tempRaw ? Math.round(Number.parseInt(tempRaw, 10) / 1000) : null;
+            const cpuText = cpu === null ? '—' : `${cpu}%`;
+            const ramText = totalRam ? `${ramPercent}%` : '—';
+            const tempText = temp !== null && Number.isFinite(temp) ? `${temp}°C` : '—';
+            this._expandedStats.text = `CPU ${cpuText}     RAM ${ramText}     TEMP ${tempText}`;
+        } catch (error) {
+            this._expandedStats.text = 'System monitor unavailable';
+        }
         return GLib.SOURCE_CONTINUE;
     }
 
     _getPlayer() {
         try {
             const bus = Gio.bus_get_sync(Gio.BusType.SESSION, null);
-            const result = bus.call_sync(
-                'org.freedesktop.DBus', '/org/freedesktop/DBus',
-                'org.freedesktop.DBus', 'ListNames', null,
-                new GLib.VariantType('(as)'), Gio.DBusCallFlags.NONE, 1000, null
-            );
+            const result = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                'org.freedesktop.DBus', 'ListNames', null, new GLib.VariantType('(as)'),
+                Gio.DBusCallFlags.NONE, 1000, null);
             const names = result.deep_unpack()[0].filter(name => name.startsWith('org.mpris.MediaPlayer2.'));
-            if (names.length === 0)
-                return null;
-            const orderedNames = [
+            const ordered = [
                 ...names.filter(name => name.toLowerCase().includes('spotify')),
                 ...names.filter(name => name.toLowerCase().includes('firefox')),
                 ...names.filter(name => !name.toLowerCase().includes('spotify') &&
                     !name.toLowerCase().includes('firefox')),
             ];
-            const players = orderedNames.map(name => {
+            const players = ordered.map(name => {
                 try {
                     return Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.NONE, null,
                         name, PLAYER_PATH, PLAYER_IFACE, null);
                 } catch (error) {
                     return null;
                 }
-            }).filter(player => player !== null);
+            }).filter(Boolean);
             return players.find(player =>
                 player.get_cached_property('PlaybackStatus')?.unpack() === 'Playing'
             ) ?? players[0] ?? null;
@@ -158,33 +311,46 @@ export default class NotchExtension extends Extension {
         this._player = this._getPlayer();
         if (!this._player) {
             this._trackLabel.text = 'No media playing';
+            this._expandedTrack.text = 'Nothing playing';
+            this._expandedArtist.text = 'Start music in a compatible player';
+            this._progressLabel.text = '—:— / —:—';
             this._mediaIcon.icon_name = 'audio-x-generic-symbolic';
             this._playButton.child.icon_name = 'media-playback-start-symbolic';
             this._setMediaControlsSensitive(false);
             return GLib.SOURCE_CONTINUE;
         }
         try {
-            const metadataVariant = this._player.get_cached_property('Metadata');
-            const metadata = metadataVariant ? metadataVariant.deep_unpack() : {};
+            const metadata = this._player.get_cached_property('Metadata')?.deep_unpack() ?? {};
             const title = metadata['xesam:title'] ?? 'Unknown track';
             const artists = metadata['xesam:artist'] ?? [];
             const artist = Array.isArray(artists) ? artists.join(', ') : String(artists);
             this._trackLabel.text = artist ? `${title} — ${artist}` : title;
-            const statusVariant = this._player.get_cached_property('PlaybackStatus');
-            const playing = statusVariant?.unpack() === 'Playing';
+            this._expandedTrack.text = title;
+            this._expandedArtist.text = artist || 'Unknown artist';
+            const status = this._player.get_cached_property('PlaybackStatus')?.unpack();
+            const playing = status === 'Playing';
             this._playButton.child.icon_name = playing
                 ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
             this._mediaIcon.icon_name = playing ? 'audio-volume-high-symbolic' : 'audio-x-generic-symbolic';
+            const position = this._player.get_cached_property('Position')?.unpack() ?? 0;
+            const length = metadata['mpris:length']?.unpack?.() ?? metadata['mpris:length'] ?? 0;
+            this._progressLabel.text = `${this._formatTime(position)} / ${this._formatTime(length)}`;
             this._setMediaControlsSensitive(true);
         } catch (error) {
-            this._trackLabel.text = 'Media unavailable';
+            this._trackLabel.text = 'Media information unavailable';
             this._setMediaControlsSensitive(false);
         }
         return GLib.SOURCE_CONTINUE;
     }
 
+    _formatTime(microseconds) {
+        const seconds = Math.max(0, Math.floor(Number(microseconds) / 1000000) || 0);
+        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+
     _setMediaControlsSensitive(sensitive) {
-        for (const button of [this._previousButton, this._playButton, this._nextButton]) {
+        for (const button of [this._rewindButton, this._previousButton, this._playButton,
+            this._nextButton, this._forwardButton]) {
             button.reactive = sensitive;
             button.opacity = sensitive ? 255 : 120;
         }
@@ -198,9 +364,23 @@ export default class NotchExtension extends Extension {
                 proxy.call_finish(result);
                 this._updateMedia();
             } catch (error) {
-                console.debug(`Notch: media command failed: ${error.message}`);
+                console.debug(`Notch media command failed: ${error.message}`);
             }
         });
+    }
+
+    _seek(seconds) {
+        if (!this._player)
+            return;
+        this._player.call('Seek', new GLib.Variant('(x)', [seconds * 1000000]),
+            Gio.DBusCallFlags.NONE, 1000, null, (proxy, result) => {
+                try {
+                    proxy.call_finish(result);
+                    this._updateMedia();
+                } catch (error) {
+                    console.debug(`Notch seek failed: ${error.message}`);
+                }
+            });
     }
 
     _updateBattery() {
@@ -233,12 +413,17 @@ export default class NotchExtension extends Extension {
     }
 
     disable() {
-        for (const timer of [this._clockTimer, this._mediaTimer, this._batteryTimer]) {
+        for (const timer of [this._clockTimer, this._mediaTimer, this._batteryTimer, this._monitorTimer]) {
             if (timer)
                 GLib.Source.remove(timer);
         }
         if (this._settingsChangedId)
             this._settings.disconnect(this._settingsChangedId);
+        if (this._root) {
+            this._root.disconnect(this._rootPressId);
+            this._root.disconnect(this._rootMotionId);
+            this._root.disconnect(this._rootReleaseId);
+        }
         if (this._stylesheet) {
             Main.themeManager.unloadStylesheet(this._stylesheet);
             this._stylesheet = null;
