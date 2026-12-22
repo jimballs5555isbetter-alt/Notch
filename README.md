@@ -1,39 +1,26 @@
-# Notch v3
+# Liquid Glass for GNOME
 
-An interactive glass-style GNOME top-bar hub for GNOME Shell 45+.
+A configurable glass-inspired GNOME Shell theme extension.
 
 ## Features
+- Frosted translucent styling for the top panel, menus, Quick Settings, calendar, notifications and overview elements.
+- Three glass intensity levels.
+- Neutral, red, blue and violet accent options.
+- Enable/disable switch and preferences window.
+- Targets GNOME Shell 51 (and declares support for 45–51; compatibility outside GNOME 51 should be tested).
 
-- Live clock, date, 12/24-hour format, and optional seconds
-- MPRIS music metadata and playback controls
-- Previous/next, play/pause, and 10-second seek controls
-- Expanded music view with elapsed/duration display when the player provides position data
-- CPU and RAM usage from local Linux system metrics, plus thermal-zone temperature when exposed
-- Battery percentage and charging state through UPower
-- Six animated desktop companions: cat, fox, frog, bunny, penguin, and duck
-- Click to expand; double-click to enlarge
-- Drag upward to tuck the notch away; use its restore arrow to bring it back
-- Preferences for modules, clock, pet choice, and compact mode
-- Local-only operation; no network access
+## Install
+1. Download or clone this repository.
+2. Copy the repository folder to `~/.local/share/gnome-shell/extensions/liquid-glass@jimballs5555isbetter-alt`.
+3. Compile the schema:
+   `glib-compile-schemas ~/.local/share/gnome-shell/extensions/liquid-glass@jimballs5555isbetter-alt/schemas`
+4. Enable it:
+   `gnome-extensions enable liquid-glass@jimballs5555isbetter-alt`
 
-## Install or update
-
-    git clone https://github.com/jimballs5555isbetter-alt/Notch.git
-    cd Notch
-    bash install.sh
-
-For an existing checkout:
-
-    cd ~/Notch
-    git pull
-    bash install.sh
-
-Log out and back in, then enable or toggle Notch in GNOME Extensions.
-
-## Uninstall
-
-    bash uninstall.sh
+On Wayland, log out and back in if GNOME Shell does not load the extension immediately. Open its preferences with:
+`gnome-extensions prefs liquid-glass@jimballs5555isbetter-alt`
 
 ## Notes
+GNOME Shell extensions can style Shell-owned surfaces. They cannot reliably make arbitrary third-party application windows transparent. Blur strength also depends on the compositor, GNOME version and other extensions such as Blur my Shell.
 
-Music support depends on the media player's MPRIS implementation. Position and duration are only shown when exposed by the player. CPU and memory readings use /proc; temperature is optional because not every device exposes a thermal zone at the same path. Notch has not yet been runtime-tested on every GNOME Shell version in its metadata.
+This is an independent community extension and is not affiliated with GNOME or Apple.

@@ -1,69 +1,59 @@
 import Adw from 'gi://Adw';
-import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-export default class NotchPreferences extends ExtensionPreferences {
+export default class LiquidGlassPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
-        const page = new Adw.PreferencesPage({ title: 'Notch', icon_name: 'view-grid-symbolic' });
+        window.title = 'Liquid Glass';
+        window.default_width = 520;
+        window.default_height = 420;
 
-        const display = new Adw.PreferencesGroup({
-            title: 'Modules',
-            description: 'Choose what appears in the notch.',
+        const page = new Adw.PreferencesPage({
+            title: 'Appearance',
+            icon_name: 'applications-graphics-symbolic',
         });
-        this._addSwitch(display, settings, 'show-clock', 'Show clock', 'Display the current time.');
-        this._addSwitch(display, settings, 'show-date', 'Show date', 'Display the current date.');
-        this._addSwitch(display, settings, 'show-media', 'Show music controls', 'Show track details and playback buttons.');
-        this._addSwitch(display, settings, 'show-battery', 'Show battery', 'Display battery percentage and charging state.');
-        this._addSwitch(display, settings, 'show-monitor', 'System monitor', 'Show CPU, memory, and temperature in the expanded panel.');
-        this._addSwitch(display, settings, 'show-pet', 'Desktop pet', 'Put a tiny animated companion in the notch.');
-        page.add(display);
-
-        const clock = new Adw.PreferencesGroup({ title: 'Clock' });
-        this._addSwitch(clock, settings, 'use-12-hour', '12-hour clock', 'Use AM/PM instead of 24-hour time.');
-        this._addSwitch(clock, settings, 'show-seconds', 'Show seconds', 'Display seconds in the clock.');
-        page.add(clock);
-
-        const petGroup = new Adw.PreferencesGroup({
-            title: 'Your companion',
-            description: 'Pick the little creature that lives in your notch.',
-        });
-        const petRow = new Adw.ComboRow({
-            title: 'Pet',
-            model: Gtk.StringList.new(['Cat', 'Fox', 'Frog', 'Bunny', 'Penguin', 'Duck']),
-        });
-        const petTypes = ['cat', 'fox', 'frog', 'bunny', 'penguin', 'duck'];
-        const current = settings.get_string('pet-type');
-        petRow.selected = Math.max(0, petTypes.indexOf(current));
-        petRow.connect('notify::selected', () => {
-            const selected = petTypes[petRow.selected] ?? 'cat';
-            settings.set_string('pet-type', selected);
-        });
-        petGroup.add(petRow);
-        page.add(petGroup);
-
-        const layout = new Adw.PreferencesGroup({ title: 'Layout and interaction' });
-        this._addSwitch(layout, settings, 'compact-mode', 'Compact mode', 'Reduce spacing and padding.');
-        const help = new Adw.ActionRow({
-            title: 'Notch gestures',
-            subtitle: 'Click to expand. Double-click to enlarge. Drag upward to tuck it away; click the arrow to restore.',
-        });
-        layout.add(help);
-        page.add(layout);
-
         window.add(page);
-    }
 
-    _addSwitch(group, settings, key, title, subtitle) {
-        const row = new Adw.ActionRow({ title, subtitle });
-        const toggle = new Gtk.Switch({
-            active: settings.get_boolean(key),
-            valign: Gtk.Align.CENTER,
+        const general = new Adw.PreferencesGroup({ title: 'Glass effect' });
+        page.add(general);
+
+        const enabled = new Adw.SwitchRow({
+            title: 'Enable Liquid Glass',
+            subtitle: 'Apply glass styling to GNOME Shell surfaces',
         });
-        settings.bind(key, toggle, 'active', Gio.SettingsBindFlags.DEFAULT);
-        row.add_suffix(toggle);
-        row.activatable_widget = toggle;
-        group.add(row);
+        settings.bind('enabled', enabled, 'active', 0);
+        general.add(enabled);
+
+        const strength = new Adw.ComboRow({
+            title: 'Glass intensity',
+            subtitle: 'Choose how dark and pronounced the glass surfaces appear',
+            model: Gtk.StringList.new(['Soft', 'Balanced', 'Strong']),
+        });
+        strength.set_selected(['soft', 'balanced', 'strong'].indexOf(settings.get_string('strength')));
+        strength.connect('notify::selected', () => {
+            settings.set_string('strength', ['soft', 'balanced', 'strong'][strength.selected]);
+        });
+        general.add(strength);
+
+        const colors = new Adw.PreferencesGroup({ title: 'Accent tint' });
+        page.add(colors);
+        const accent = new Adw.ComboRow({
+            title: 'Glass highlight',
+            subtitle: 'Choose the subtle color used for borders and highlights',
+            model: Gtk.StringList.new(['Neutral', 'Red', 'Blue', 'Violet']),
+        });
+        accent.set_selected(['neutral', 'red', 'blue', 'violet'].indexOf(settings.get_string('accent')));
+        accent.connect('notify::selected', () => {
+            settings.set_string('accent', ['neutral', 'red', 'blue', 'violet'][accent.selected]);
+        });
+        colors.add(accent);
+
+        const note = new Adw.PreferencesGroup({ title: 'Compatibility' });
+        page.add(note);
+        note.add(new Adw.ActionRow({
+            title: 'Shell surfaces only',
+            subtitle: 'Application windows keep their own appearance. Blur quality depends on your compositor and other extensions.',
+        }));
     }
 }

@@ -1,9 +1,9 @@
 {
-  "uuid": "notch@jimballs5555isbetter-alt",
-  "name": "Notch",
-  "description": "An interactive glass-style GNOME top-bar hub with music, system monitoring, and animated desktop pets.",
-  "version": 3,
+  "uuid": "liquid-glass@jimballs5555isbetter-alt",
+  "name": "Liquid Glass",
+  "description": "A configurable frosted-glass visual style for GNOME Shell.",
+  "version": 1,
   "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
-  "settings-schema": "org.gnome.shell.extensions.notch",
+  "settings-schema": "org.gnome.shell.extensions.liquid-glass",
   "url": "https://github.com/jimballs5555isbetter-alt/Notch"
 }

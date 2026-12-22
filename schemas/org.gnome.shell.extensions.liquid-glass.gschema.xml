@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.liquid-glass" path="/org/gnome/shell/extensions/liquid-glass/">
+    <key name="enabled" type="b">
+      <default>true</default>
+      <summary>Enable Liquid Glass</summary>
+      <description>Apply the glass-inspired styling to GNOME Shell surfaces.</description>
+    </key>
+    <key name="strength" type="s">
+      <default>'balanced'</default>
+      <summary>Glass intensity</summary>
+      <description>Visual intensity: soft, balanced or strong.</description>
+    </key>
+    <key name="accent" type="s">
+      <default>'neutral'</default>
+      <summary>Accent tint</summary>
+      <description>Highlight tint: neutral, red, blue or violet.</description>
+    </key>
+  </schema>
+</schemalist>
